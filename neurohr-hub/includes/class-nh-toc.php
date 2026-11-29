@@ -91,29 +91,61 @@ class NH_Toc {
 		return ob_get_clean();
 	}
 
-	/** Highlights the section being read (desktop sidebar). */
+	/**
+	 * Desktop sidebar: highlights the section being read, opens only its sub-headings,
+	 * greys out sections already read and shows how much has been read.
+	 */
 	public static function print_script() {
 		?>
 		<script>
 		( function () {
-			var links = document.querySelectorAll( '.nh-toc--side .nh-toc__item a' );
-			if ( ! links.length || ! ( 'IntersectionObserver' in window ) ) { return; }
-			var map = {};
-			links.forEach( function ( a ) { map[ a.getAttribute( 'data-target' ) ] = a; } );
-			var current;
-			var io = new IntersectionObserver( function ( entries ) {
-				entries.forEach( function ( e ) {
-					if ( e.isIntersecting && map[ e.target.id ] ) {
-						if ( current ) { current.classList.remove( 'is-active' ); }
-						current = map[ e.target.id ];
-						current.classList.add( 'is-active' );
-					}
-				} );
-			}, { rootMargin: '0px 0px -70% 0px' } );
-			Object.keys( map ).forEach( function ( id ) {
-				var el = document.getElementById( id );
-				if ( el ) { io.observe( el ); }
+			var navs = [].slice.call( document.querySelectorAll( '.nh-toc--side, .nh-toc--inline' ) );
+			var body = document.querySelector( '.nh-article__content' );
+			var top = 140, ticking = false;
+			var sets = navs.map( function ( nav ) {
+				var rows = [].slice.call( nav.querySelectorAll( '.nh-toc__item' ) ).map( function ( li ) {
+					var a = li.querySelector( 'a' );
+					return { li: li, a: a, h3: li.classList.contains( 'nh-toc__item--h3' ), el: document.getElementById( a.getAttribute( 'data-target' ) ) };
+				} ).filter( function ( r ) { return r.el; } );
+				nav.classList.add( 'is-smart' );
+				// Phones: tapping a heading jumps there and folds the list.
+				if ( 'DETAILS' === nav.tagName ) {
+					nav.addEventListener( 'click', function ( e ) { if ( e.target.closest( '.nh-toc__item a' ) ) { nav.open = false; } } );
+				}
+				return { nav: nav, rows: rows, last: -2, pct: nav.querySelector( '[data-nh-pct]' ), bar: nav.querySelector( '[data-nh-bar]' ) };
 			} );
+			function paint( s, cur ) {
+				if ( cur === s.last ) { return; }
+				s.last = cur;
+				var group = -1; // The main heading (h2) of the section being read.
+				for ( var i = Math.max( cur, 0 ); i >= 0 && s.rows[ i ]; i-- ) { if ( ! s.rows[ i ].h3 ) { group = i; break; } }
+				var inGroup = false;
+				s.rows.forEach( function ( r, i ) {
+					if ( ! r.h3 ) { inGroup = i === group; }
+					r.a.classList.toggle( 'is-active', i === cur || ( cur < 0 && i === 0 ) );
+					r.li.classList.toggle( 'is-done', i < cur && i !== group );
+					r.li.classList.toggle( 'is-open', r.h3 && inGroup );
+				} );
+			}
+			function update() {
+				ticking = false;
+				var p = 0;
+				if ( body ) {
+					var b = body.getBoundingClientRect();
+					p = Math.round( Math.max( 0, Math.min( 1, ( top - b.top ) / Math.max( 1, b.height - window.innerHeight + top ) ) ) * 100 );
+				}
+				sets.forEach( function ( s ) {
+					var cur = -1;
+					s.rows.forEach( function ( r, i ) { if ( r.el.getBoundingClientRect().top < top ) { cur = i; } } );
+					if ( s.pct ) { s.pct.textContent = p + '% read'; }
+					if ( s.bar ) { s.bar.style.width = p + '%'; }
+					paint( s, cur );
+				} );
+			}
+			function onScroll() { if ( ! ticking ) { ticking = true; requestAnimationFrame( update ); } }
+			window.addEventListener( 'scroll', onScroll, { passive: true } );
+			window.addEventListener( 'resize', onScroll );
+			update();
 		} )();
 		</script>
 		<?php

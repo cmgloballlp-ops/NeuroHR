@@ -9,6 +9,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.16.0' => array(
+		'date'    => '2026-11-28',
+		'changes' => array(
+			'HR News & Updates is now a section of the hub, still made of ordinary WordPress posts (same addresses, public, Google and RSS as before): a news home with title, search (results while typing, also for visitors), category cards with their latest news and the latest news list; category, tag and search pages as hub lists with dates.',
+			'News posts use the new article page: category chip, date and reading time, Save and Share, In This Guide, the template card, and for visitors an invitation to create a free account. The editor of a post has "Related guides and templates (Knowledge Hub)" and "Newer update" boxes; an older post can point readers to its newer update.',
+			'Members can save news, and the hub-wide search also finds news.',
+			'Knowledge Hub → News Categories: a one-time tidy-up with suggested categories (Employment Law, Payroll & Statutory, Public Holidays, Workplace Safety & Health, Budget & Policy, HR Trends), tags and newer updates for every post; nothing changes until Apply. Removed categories keep their address (it opens the news home).',
+			'Phones: "Updated" sits next to the topic chip, the facts line is shorter ("Reviewed …"), In This Guide is a card with % read that opens only the section being read, the lead paragraph and sub-heading dots match computers, and the template bar shows the file type with Download or See Template.',
+		),
+	),
+	'0.15.0' => array(
+		'date'    => '2026-11-28',
+		'changes' => array(
+			'New article page on computers: quiet breadcrumb, topic chip, dark title, one line of facts (reading time, reviewed, Updated) with Save, Share and Print as matching buttons, shorter lines, first paragraph as a lead, bigger section headings.',
+			'Tables in articles: a soft card with a light orange heading row, everything aligned left, lines between rows only.',
+			'Sidebar: "In This Guide" card with how much has been read; only the sub-headings of the section being read are open; sections already read turn grey. Below it, the template the article links to ("Templates to Download") with a Download button (or See Template for members below its level).',
+			'A thin reading bar along the top of the page and a back-to-top button.',
+		),
+	),
+	'0.14.0' => array(
+		'date'    => '2026-11-27',
+		'changes' => array(
+			'The phone look of the hub moved to the new NeuroHR App plugin, so all phone design is in one place. Without NeuroHR App, phones show the normal responsive hub.',
+			'For NeuroHR App: a small header on phones (back button, title, Save and Share on resources), section chips and the newest item on section homes, the topic name above a resource title.',
+		),
+	),
 	'0.13.0' => array(
 		'date'    => '2026-11-17',
 		'changes' => array(
