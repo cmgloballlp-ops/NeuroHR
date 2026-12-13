@@ -37,6 +37,7 @@ class NHM_Admin {
 		add_submenu_page( 'nhm-dashboard', __( 'Invoices', 'neurohr-members' ), __( 'Invoices', 'neurohr-members' ) . $bubble, NHM_CAP, 'nhm-invoices', array( 'NHM_Admin_Invoices', 'page' ) );
 		add_submenu_page( 'nhm-dashboard', __( 'Payments', 'neurohr-members' ), __( 'Payments', 'neurohr-members' ) . $check, NHM_CAP, 'nhm-payments', array( 'NHM_Admin_Payments', 'page' ) );
 		add_submenu_page( 'nhm-dashboard', __( 'Levels', 'neurohr-members' ), __( 'Levels', 'neurohr-members' ), NHM_CAP, 'nhm-levels', array( 'NHM_Admin_Levels', 'page' ) );
+		add_submenu_page( 'nhm-dashboard', __( 'Key HR Dates', 'neurohr-members' ), __( 'Key HR Dates', 'neurohr-members' ), NHM_CAP, 'nhm-dates', array( 'NHM_Admin_Dates', 'page' ) );
 		add_submenu_page( 'nhm-dashboard', __( 'History', 'neurohr-members' ), __( 'History', 'neurohr-members' ), NHM_CAP, 'nhm-history', array( __CLASS__, 'history_page' ) );
 		add_submenu_page( 'nhm-dashboard', __( 'Import', 'neurohr-members' ), __( 'Import', 'neurohr-members' ), NHM_CAP, 'nhm-tools', array( 'NHM_Admin_Tools', 'page' ) );
 		add_submenu_page( 'nhm-dashboard', __( 'Settings', 'neurohr-members' ), __( 'Settings', 'neurohr-members' ), NHM_CAP, 'nhm-settings', array( 'NHM_Admin_Settings', 'page' ) );

@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.16.1' => array(
+		'date'    => '2026-12-13',
+		'changes' => array(
+			'The latest items given to NeuroHR Members also say which section they are from (HR News, HR Insights, Legal Case Studies, HR Templates…), for the tabs of the new member Dashboard (Members 0.7).',
+		),
+	),
 	'0.16.0' => array(
 		'date'    => '2026-11-28',
 		'changes' => array(

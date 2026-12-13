@@ -1,8 +1,30 @@
-# NeuroHR Members — v0.6.1
+# NeuroHR Members — v0.7.0
 
 Replaces MemberPress on neurohr.com.my. It manages levels, personal plans, company accounts with seats, plan end dates and reminders, the login / registration / account pages (as shortcodes on your own pages), and members-only pages.
 It also tells the Knowledge Hub (0.8.1) and Simple Payroll (0.5.0) which level each person has, gives logged-in people one member-area layout on every page, and hides WordPress's own login screens.
 Members pay their invoice online (Stripe: card, FPX, GrabPay), by bank transfer or by DuitNow QR (with a slip you approve). The plan starts when the invoice is paid. Card auto-renew (personal plans) and refunds are in since 0.4.3.
+
+## New in 0.7.0: member Dashboard and Key HR Dates
+
+**Dashboard**: put `[nhm_dashboard]` on the Dashboard page (alone, in a Shortcode block or Elementor Shortcode widget; remove the old Elementor sections). Computers and phones show the same page (one column on phones; NeuroHR App's old app home is not shown on top of it):
+
+- Greeting in Title Case ("Good Afternoon, Marcus!"), the date and a line for today.
+- A big search box ("What HR Question Do You Have Today?") with results while typing, and Popular searches. On this page the top bar's own search is hidden; every other page keeps it.
+- **Key HR Dates** for the member (see below), "Next 60 Days" and their state, "See the Full Calendar" when a page has `[nhm_hr_dates]`.
+- **Your Plan**: days left, end date, what the next plan adds and "Upgrade to …" (Renew Now in the last 30 days; company members see their company, no button).
+- **Expert help**: Corporate and above see Expert HR Support (Book a Consultation, Support Center); others see Need Help With an HR Issue? (Speak to a Consultant, HR Services). Buttons without a link are hidden.
+- **Latest for You** with tabs by section (All, HR News, HR Insights, Legal Case Studies, HR Templates…; needs Knowledge Hub 0.16.1), five per tab.
+- **Continue Reading**: the last articles the member opened and did not finish, with how far they read; the number of Saved items.
+- **HR Tools**: Appearance → Menus, location "Dashboard: HR Tools" (each item's icon and Description). Without a menu: Payroll Calculator, Termination Calculator and All HR Tools (/hr-tools/), when those pages exist.
+
+Settings: Members → Settings → **Dashboard** (question, popular searches, days ahead and rows for dates, the text above Upgrade per level, who gets Expert HR Support, the four help links).
+
+**Key HR Dates**: Members → **Key HR Dates**. Each date has a type (Deadline, Public Holiday, Law in Force, Event or an own type), how it repeats (One Date, Every Month on day N from/until a month, Every Year, Date Range), "Start showing … days before", an optional link, states (state dates show only to members whose Profile Location is that state; members without a state get a hint to set it) and levels (a ticked level includes those above it). Titles can use {month}, {last month} and {year}. **Add Many (Paste a List)** takes one line per date: `2027-01-01, New Year's Day, Public Holiday, Kedah / Kelantan`.
+`[nhm_hr_dates]` (optional `months="12"`) shows every date for this month and the next 11, by month, with type filters.
+
+**Recently viewed**: when a logged-in member opens an article, case, news post or other content (not pages), the site remembers it and how far they scrolled (user meta `nhm_recent`, last 20).
+
+Greeting texts are now Title Case by default (Settings → Member Area → Greeting; texts you saved yourself stay as they are, the Dashboard shows them in Title Case).
 
 ## New in 0.6.0
 

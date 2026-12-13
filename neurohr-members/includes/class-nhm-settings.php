@@ -73,11 +73,23 @@ class NHM_Settings {
 			'shell_footer_text'  => '© {year} {site}. All rights reserved.',
 
 			// Greeting (0.5). The phone app moved to the NeuroHR App plugin in 0.6.
-			'greet_morning'      => 'Good morning, {name}!',
-			'greet_afternoon'    => 'Good afternoon, {name}!',
-			'greet_evening'      => 'Good evening, {name}!',
-			'greet_late'         => 'Working late, {name}?',
+			'greet_morning'      => 'Good Morning, {name}!',
+			'greet_afternoon'    => 'Good Afternoon, {name}!',
+			'greet_evening'      => 'Good Evening, {name}!',
+			'greet_late'         => 'Working Late, {name}?',
 			'greet_lines'        => '',      // One per line; empty = the 20 built-in lines.
+
+			// Dashboard (0.7): [nhm_dashboard]. Dates: NHM_Dates (option nhm_hr_dates).
+			'dash_question'      => 'What HR Question Do You Have Today?',
+			'dash_popular'       => "EPF Rates\nAnnual Leave\nTermination Benefits\nPCB\nPublic Holidays",
+			'dash_days'          => 60,      // Key HR Dates: how far ahead.
+			'dash_max'           => 5,       // Key HR Dates: rows on the Dashboard.
+			'dash_expert_level'  => 0,       // Lowest level with Expert HR Support (0 = Corporate).
+			'dash_contact_url'   => '',      // "Speak to a Consultant" (levels below it).
+			'dash_services_url'  => '',      // "HR Services".
+			'dash_consult_url'   => '',      // "Book a Consultation" (Expert HR Support).
+			'dash_support_url'   => '',      // "Support Center" (Expert HR Support).
+			'dash_upgrade'       => array(), // level ID => text under the plan; {next} = next plan's name.
 
 			// Registration (form fields are in the nhm_fields option, see NHM_Fields).
 			'registration_open'  => 1,

@@ -1,4 +1,4 @@
-# NeuroHR Knowledge Hub — v0.16.0
+# NeuroHR Knowledge Hub — v0.16.1
 
 **New in 0.16:** **HR News & Updates as a hub section.** News stays ordinary WordPress posts (addresses, Google, RSS for MailerLite unchanged; public), but now has a news home (search, category cards, latest list), hub lists for categories/tags/search, and the new article page (date, Save/Share, In This Guide, template card, free-account invitation for visitors). Posts get two editor boxes: *Related guides and templates (Knowledge Hub)* and *Newer update*. Members can save news; the hub-wide search finds news too.
 **Tidy the categories once:** Knowledge Hub → **News Categories**. Every post is listed with a suggested main category (Employment Law, Payroll & Statutory, Public Holidays, Workplace Safety & Health, Budget & Policy, HR Trends), tags and newer update. Change what you like, then Apply. Post addresses, text and dates are never touched; removed categories (e.g. HR Updates) keep their address, which opens the news home. Category names and one-line descriptions are set there too (shown on the news home). The news title and the line under it: Settings → Look → News posts.

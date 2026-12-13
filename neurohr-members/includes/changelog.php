@@ -8,6 +8,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.7.0' => array(
+		'date'  => '13 Dec 2026',
+		'items' => array(
+			'New member Dashboard: [nhm_dashboard] on the Dashboard page. Greeting, big search with Popular searches, Key HR Dates, Your Plan (days left, what the next plan adds, Upgrade), expert help by level, Latest for You with tabs by section, Continue Reading and HR Tools; one page for computers and phones. On this page the top bar\'s search is hidden. Settings → Dashboard.',
+			'Key HR Dates (Members → Key HR Dates): deadlines, public holidays, laws in force, events or own types; one date, every month, every year or a date range; start showing N days before; link; states (by the member\'s Location) and levels. Add Many (Paste a List). Full calendar: [nhm_hr_dates].',
+			'Recently viewed articles and how far they were read, for Continue Reading.',
+			'New menu location "Dashboard: HR Tools".',
+			'Greeting texts are Title Case by default ("Good Afternoon, {name}!").',
+		),
+	),
 	'0.6.1' => array(
 		'date'  => '13 Dec 2026',
 		'items' => array(

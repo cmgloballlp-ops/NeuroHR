@@ -19,12 +19,15 @@ function wp_is_post_revision() { return false; }
 function wp_enqueue_media() {}
 function wp_rand( $a, $b ) { return mt_rand( $a, $b ); }
 function add_menu_page() {} function add_submenu_page() {}
+if ( ! function_exists( 'has_nav_menu' ) ) { function has_nav_menu( $l ) { return false; } }
+if ( ! function_exists( 'get_page_by_path' ) ) { function get_page_by_path( $p ) { return null; } }
 function disabled( $a, $b = true, $e = true ) { $r = $a == $b ? ' disabled' : ''; if ( $e ) { echo $r; } return $r; }
 $GLOBALS['wpdb']->pdo->exec( 'CREATE TABLE wp_usermeta (umeta_id INTEGER PRIMARY KEY, user_id INT, meta_key TEXT, meta_value TEXT)' );
 $W = $argv[1];
 require $W . '/neurohr-members/neurohr-members.php';
-foreach ( array( 'class-nhm-admin', 'class-nhm-admin-levels', 'class-nhm-admin-members', 'class-nhm-admin-companies', 'class-nhm-admin-settings', 'class-nhm-admin-invoices', 'class-nhm-admin-dashboard', 'class-nhm-admin-tools', 'class-nhm-admin-payments' ) as $f ) { require_once $W . '/neurohr-members/admin/' . $f . '.php'; }
+foreach ( array( 'class-nhm-admin', 'class-nhm-admin-levels', 'class-nhm-admin-members', 'class-nhm-admin-companies', 'class-nhm-admin-settings', 'class-nhm-admin-invoices', 'class-nhm-admin-dashboard', 'class-nhm-admin-tools', 'class-nhm-admin-payments', 'class-nhm-admin-dates' ) as $f ) { require_once $W . '/neurohr-members/admin/' . $f . '.php'; }
 NHM_Levels::ensure();
+foreach ( array( 'nhm_dashboard', 'nhm_hr_dates', 'nh_payroll_calculator', 'nh_termination_calculator' ) as $sc ) { set_transient( 'nhm_page_with_' . md5( $sc ), 0, 60 ); }
 add_user( 1, 'admin@n.my', 'Admin', array( 'list_users', 'edit_others_posts', 'edit_posts' ) );
 add_user( 2, 'm@n.my', 'Member' );
 wp_set_current_user( 1 );
@@ -43,6 +46,9 @@ $_GET = array( 'action' => 'edit', 'id' => $cid ); run( 'company edit', array( '
 $_GET = array( 'action' => 'new' ); run( 'company new', array( 'NHM_Admin_Companies', 'page' ) );
 $_GET = array(); run( 'levels', array( 'NHM_Admin_Levels', 'page' ) );
 run( 'history', array( 'NHM_Admin', 'history_page' ) );
+NHM_Dates::save( array( 'title' => 'Pay EPF for {last month} Wages', 'type' => 'deadline', 'repeat' => 'monthly', 'day' => 15, 'from' => '2026-01' ) );
+run( 'key hr dates', array( 'NHM_Admin_Dates', 'page' ) );
+$_GET = array( 'edit' => 'new' ); run( 'key hr dates new', array( 'NHM_Admin_Dates', 'page' ) ); $_GET = array( 'show' => 'past' ); run( 'key hr dates past', array( 'NHM_Admin_Dates', 'page' ) ); $_GET = array();
 foreach ( array_keys( NHM_Admin_Settings::tabs() ) as $t ) { $_GET = array( 'tab' => $t ); run( "settings $t", array( 'NHM_Admin_Settings', 'page' ) ); }
 $lv = get_option( 'nhm_levels' ); $lv['items'][2]['amount'] = '299.00'; update_option( 'nhm_levels', $lv ); NHM_Levels::flush();
 $iid = NHM_Invoices::for_plan( 2, 3, 'signup' );
