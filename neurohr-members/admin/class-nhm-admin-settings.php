@@ -167,6 +167,8 @@ class NHM_Admin_Settings {
 			'dash_popular'      => 'textarea',
 			'dash_days'         => 'int',
 			'dash_max'          => 'int',
+			'dash_news_dates'   => 'bool',
+			'dash_news_before'  => 'int',
 			'dash_expert_level' => 'int',
 			'dash_contact_url'  => 'url',
 			'dash_services_url' => 'url',
@@ -742,6 +744,10 @@ class NHM_Admin_Settings {
 		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-calendar-alt"></span>' . esc_html__( 'Key HR Dates', 'neurohr-members' ) . '</h2><div class="nhm-fields">';
 		self::text( 'dash_days', __( 'Show Dates in the Next … Days', 'neurohr-members' ), __( 'Each date also has its own "Start showing … days before".', 'neurohr-members' ), 'number' );
 		self::text( 'dash_max', __( 'Rows on the Dashboard', 'neurohr-members' ), '', 'number' );
+		echo '</div>';
+		self::toggle( 'dash_news_dates', __( 'Add HR News with an effective date', 'neurohr-members' ), __( 'News posts with an Effective date (post editor → News details, Knowledge Hub 0.17) show as Law in Force, or Event for news marked Event, linked to the news. No need to enter them again here.', 'neurohr-members' ) );
+		echo '<div class="nhm-fields">';
+		self::text( 'dash_news_before', __( 'Show News Dates … Days Before', 'neurohr-members' ), '', 'number' );
 		echo '</div></section>';
 
 		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-id-alt"></span>' . esc_html__( 'Your Plan Card', 'neurohr-members' ) . '</h2>';

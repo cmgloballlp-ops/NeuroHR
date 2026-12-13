@@ -1,8 +1,16 @@
-# NeuroHR Members — v0.7.0
+# NeuroHR Members — v0.7.1
 
 Replaces MemberPress on neurohr.com.my. It manages levels, personal plans, company accounts with seats, plan end dates and reminders, the login / registration / account pages (as shortcodes on your own pages), and members-only pages.
 It also tells the Knowledge Hub (0.8.1) and Simple Payroll (0.5.0) which level each person has, gives logged-in people one member-area layout on every page, and hides WordPress's own login screens.
 Members pay their invoice online (Stripe: card, FPX, GrabPay), by bank transfer or by DuitNow QR (with a slip you approve). The plan starts when the invoice is paid. Card auto-renew (personal plans) and refunds are in since 0.4.3.
+
+## New in 0.7.1
+
+- **Calendar** (`[nhm_hr_dates]`): a month calendar, weeks from Sunday, ‹ › and Today, type filters; labels in the days on computers, dots on phones; holidays tinted; tap a day to see only its dates in the list below ("Show the Whole Month" to go back).
+- **News dates**: HR News with an Effective date (Knowledge Hub 0.17 → post editor → News details) join Key HR Dates by themselves as Law in Force (or Event), linked to the news. Settings → Dashboard → *Add HR News with an effective date* and *Show News Dates … Days Before* (60).
+- **Photos**: every profile photo and initials badge has the iPhone-icon shape (squircle).
+- **Greeting line**: darker, shown on phones; lines in quotation marks show in italics, so you can mix your own lines and sayings in Settings → Member Area → Greeting.
+- **Phones**: Your Plan before Key HR Dates; Continue Reading before Latest for You.
 
 ## New in 0.7.0: member Dashboard and Key HR Dates
 

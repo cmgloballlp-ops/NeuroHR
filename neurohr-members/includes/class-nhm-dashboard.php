@@ -138,7 +138,8 @@ class NHM_Dashboard {
 		$now = NHM_Greeting::now( $uid );
 		$h   = '<header class="nhd-hello"><div><p class="nhd-hello__date">' . esc_html( wp_date( 'l, j F Y', $now->getTimestamp(), NHM_Greeting::timezone( $uid ) ) ) . '</p>';
 		$h  .= '<h1 class="nhd-hello__title">' . esc_html( self::title_case( NHM_Greeting::greeting( $uid ) ) ) . '</h1>';
-		$h  .= '<p class="nhd-hello__line">' . esc_html( NHM_Greeting::line( $uid ) ) . '</p></div>';
+		$line = NHM_Greeting::line( $uid );
+		$h   .= '<p class="nhd-hello__line' . ( NHM_Greeting::is_quote( $line ) ? ' is-quote' : '' ) . '">' . esc_html( $line ) . '</p></div>';
 		$h  .= '<a class="nhd-hello__me" href="' . esc_url( nhm_account_url() ) . '" aria-label="' . esc_attr__( 'My Account', 'neurohr-members' ) . '">' . NHM_Avatar::img( $uid, 44, 'nhd-hello__avatar' ) . '</a></header>';
 		return $h;
 	}

@@ -8,6 +8,7 @@ if ( ! function_exists( 'get_post_types' ) ) { function get_post_types( $a = arr
 if ( ! function_exists( 'get_post' ) ) { function get_post( $id ) { return isset( $GLOBALS['posts_'][ (int) $id ] ) ? $GLOBALS['posts_'][ (int) $id ] : null; } }
 if ( ! function_exists( 'get_the_title' ) ) { function get_the_title( $p ) { return is_object( $p ) ? $p->post_title : ''; } }
 if ( ! function_exists( 'mysql2date' ) ) { function mysql2date( $f, $d ) { return gmdate( 'c' === $f ? 'c' : $f, strtotime( $d ) ); } }
+if ( ! function_exists( 'get_posts' ) ) { function get_posts( $a ) { $out = array(); foreach ( $GLOBALS['posts_'] ?? array() as $p ) { if ( 'post' === $p->post_type && isset( $GLOBALS['postmeta'][ $p->ID ]['_nh_news_effective'] ) ) { $out[] = $p; } } return $out; } }
 if ( ! function_exists( 'get_post_status' ) ) { function get_post_status( $id ) { return 'publish'; } }
 $W = $argv[1];
 require $W . '/neurohr-members/neurohr-members.php';
@@ -142,8 +143,47 @@ ok( 'Good Afternoon, Marcus!' === NHM_Dashboard::title_case( 'Good afternoon, Ma
 
 // ---------- Calendar ----------
 $cal = NHM_Dates::shortcode( array( 'months' => 12 ) );
-ok( false !== strpos( $cal, '<h2>December 2026</h2>' ) || false !== strpos( $cal, 'nhd-cal__month' ), 'calendar by month' );
-ok( false !== strpos( $cal, 'data-nhd-show="holiday"' ) && false !== strpos( $cal, 'data-nhd-show="deadline"' ), 'calendar type filters' );
+ok( 12 === preg_match_all( '#<section class="nhd-cal__month"#', $cal ) && 11 === preg_match_all( '#<section class="nhd-cal__month"[^>]* hidden>#', $cal ), '12 months, only the first shown' );
+ok( false !== strpos( $cal, 'data-nhd-type="holiday"' ) && false !== strpos( $cal, 'data-nhd-type="deadline"' ), 'calendar type filters' );
+preg_match( '#<div class="nhd-cal__week"[^>]*>(.*?)</div>#s', $cal, $wk );
+ok( isset( $wk[1] ) && 0 === strpos( strip_tags( str_replace( '</span>', '|', $wk[1] ) ), 'Sun|Mon|' ), 'weeks start on Sunday' );
+$m0 = gmdate( 'Y-m' ); $first = new DateTimeImmutable( $m0 . '-01' );
+preg_match( '#data-month="' . $m0 . '".*?<div class="nhd-cal__days">(.*?)<b>1</b>#s', $cal, $lead );
+ok( isset( $lead[1] ) && (int) $first->format( 'w' ) === substr_count( $lead[1], 'is-out' ), 'blank days before the 1st match the weekday' );
+ok( false !== strpos( $cal, 'data-day="' . gmdate( 'Y-m' ) . '-15"' ), 'a day with dates is a button' );
+ok( false !== strpos( $cal, 'data-days="' ) && false !== strpos( $cal, 'nhd-cal__ev nhd-ev--ink' ), 'list rows know their days; deadline chips are dark' );
+ok( false !== strpos( $cal, 'is-today' ), 'today marked' );
+
+// ---------- News with an effective date (Knowledge Hub 0.17) ----------
+class NH_News { const EFFECTIVE = '_nh_news_effective'; const STATUS = '_nh_news_status'; }
+$GLOBALS['posts_'][501] = (object) array( 'ID' => 501, 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Minimum Wage Order Comes Into Force' );
+$GLOBALS['postmeta'][501]['_nh_news_effective'] = gmdate( 'Y-m-d', strtotime( '+20 days' ) );
+$GLOBALS['posts_'][502] = (object) array( 'ID' => 502, 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'HR Conference' );
+$GLOBALS['postmeta'][502]['_nh_news_effective'] = gmdate( 'Y-m-d', strtotime( '+30 days' ) );
+$GLOBALS['postmeta'][502]['_nh_news_status'] = 'event';
+$GLOBALS['posts_'][503] = (object) array( 'ID' => 503, 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Far Away Law' );
+$GLOBALS['postmeta'][503]['_nh_news_effective'] = gmdate( 'Y-m-d', strtotime( '+200 days' ) );
+wp_set_current_user( 40 );
+$tday = NHM_Greeting::now( 40 )->format( 'Y-m-d' );
+$up   = NHM_Dates::upcoming( 40, $tday, 60 );
+$by   = array(); foreach ( $up as $it ) { $by[ $it['title'] ] = $it; }
+ok( isset( $by['Minimum Wage Order Comes Into Force'] ) && 'law' === $by['Minimum Wage Order Comes Into Force']['type'] && 'Law in Force' === $by['Minimum Wage Order Comes Into Force']['type_label'], 'news with an effective date: Law in Force' );
+ok( isset( $by['HR Conference'] ) && 'event' === $by['HR Conference']['type'], 'news marked Event: Event' );
+ok( ! isset( $by['Far Away Law'] ), 'news outside the window not shown' );
+ok( false !== strpos( NHM_Dates::row_html( $by['HR Conference'] ), 'Read the News' ), 'news row links to the news' );
+ok( false !== strpos( NHM_Dates::shortcode( array( 'months' => 12 ) ), 'Far Away Law' ), 'calendar shows it in its month' );
+NHM_Settings::update( array( 'dash_news_dates' => 0 ) );
+ok( ! in_array( 'HR Conference', array_column( NHM_Dates::upcoming( 40, $tday, 60 ), 'title' ), true ), 'switch off: no news dates' );
+NHM_Settings::update( array( 'dash_news_dates' => 1 ) );
+
+// ---------- Quote lines, photo shape ----------
+ok( NHM_Greeting::is_quote( '“Lead by example.”' ) && NHM_Greeting::is_quote( '"Haste makes waste."' ) && ! NHM_Greeting::is_quote( 'Great teams start with good HR.' ), 'quote lines recognised' );
+NHM_Settings::update( array( 'greet_lines' => '“Lead by example.”' ) );
+ok( false !== strpos( NHM_Dashboard::shortcode(), 'nhd-hello__line is-quote">“Lead by example.”' ), 'quote line in italics class' );
+NHM_Settings::update( array( 'greet_lines' => '' ) );
+ok( false !== strpos( NHM_Avatar::img( 40, 44, 'x' ), 'class="x nhm-sq"' ), 'every photo gets the squircle class' );
+ok( false !== strpos( file_get_contents( $W . '/neurohr-members/assets/shell.css' ), 'img.nhm-sq' ) && false !== strpos( file_get_contents( $W . '/neurohr-members/assets/front.css' ), 'img.nhm-sq' ), 'squircle style in the member area and account pages' );
+ok( false !== strpos( file_get_contents( $W . '/neurohr-members/assets/dashboard.css' ), '.nhd-plan { order: 3; }' ), 'phone order: plan before dates' );
 wp_set_current_user( 0 );
 ok( '' === NHM_Dashboard::shortcode() && '' === NHM_Dates::shortcode( array() ), 'nothing for visitors' );
 

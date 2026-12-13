@@ -84,6 +84,8 @@ class NHM_Settings {
 			'dash_popular'       => "EPF Rates\nAnnual Leave\nTermination Benefits\nPCB\nPublic Holidays",
 			'dash_days'          => 60,      // Key HR Dates: how far ahead.
 			'dash_max'           => 5,       // Key HR Dates: rows on the Dashboard.
+			'dash_news_dates'    => 1,       // Key HR Dates: add HR News with an effective date (Knowledge Hub 0.17).
+			'dash_news_before'   => 60,      // …shown from this many days before the effective date.
 			'dash_expert_level'  => 0,       // Lowest level with Expert HR Support (0 = Corporate).
 			'dash_contact_url'   => '',      // "Speak to a Consultant" (levels below it).
 			'dash_services_url'  => '',      // "HR Services".

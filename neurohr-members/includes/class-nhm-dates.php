@@ -243,13 +243,19 @@ class NHM_Dates {
 	 */
 	public static function upcoming( $user_id, $today, $days = 60, $limit = 0, $respect_before = true ) {
 		$to  = gmdate( 'Y-m-d', strtotime( $today . ' 12:00:00 UTC +' . (int) $days . ' days' ) );
+		$out = self::collect( $user_id, $today, $to, $today, $respect_before );
+		return $limit ? array_slice( $out, 0, $limit ) : $out;
+	}
+
+	/** Every date (own dates + news with an effective date) between $from and $to, as items. */
+	public static function collect( $user_id, $from, $to, $today, $respect_before = false ) {
 		$out = array();
 		foreach ( self::all() as $d ) {
 			if ( ! self::visible_to( $d, $user_id ) ) {
 				continue;
 			}
-			foreach ( self::occurrences( $d, $today, $to ) as $occ ) {
-				$until = (int) round( ( strtotime( $occ[0] . ' UTC' ) - strtotime( $today . ' UTC' ) ) / DAY_IN_SECONDS );
+			foreach ( self::occurrences( $d, $from, $to ) as $occ ) {
+				$until = self::days_between( $today, $occ[0] );
 				if ( $respect_before && $until > $d['before'] ) {
 					continue;
 				}
@@ -269,13 +275,69 @@ class NHM_Dates {
 				);
 			}
 		}
+		$before = max( 0, (int) NHM_Settings::get( 'dash_news_before' ) );
+		foreach ( self::news_items( $from, $to ) as $it ) {
+			$it['days'] = self::days_between( $today, $it['date'] );
+			if ( $respect_before && $it['days'] > $before ) {
+				continue;
+			}
+			$out[] = $it;
+		}
 		usort(
 			$out,
 			function ( $a, $b ) {
 				return strcmp( $a['date'] . $a['title'], $b['date'] . $b['title'] );
 			}
 		);
-		return $limit ? array_slice( $out, 0, $limit ) : $out;
+		return $out;
+	}
+
+	private static function days_between( $from, $to ) {
+		return (int) round( ( strtotime( $to . ' 12:00:00 UTC' ) - strtotime( $from . ' 12:00:00 UTC' ) ) / DAY_IN_SECONDS );
+	}
+
+	/**
+	 * HR News posts with an "Effective date" (Knowledge Hub 0.17, Editor → News details) between
+	 * $from and $to: Law in Force, or Event for news marked Event. One per story, in the reader's
+	 * language. Off with Settings → Dashboard → "Add news with an effective date".
+	 */
+	public static function news_items( $from, $to ) {
+		if ( ! NHM_Settings::get( 'dash_news_dates' ) || ! class_exists( 'NH_News' ) || ! defined( 'NH_News::EFFECTIVE' ) ) {
+			return array();
+		}
+		$posts = get_posts(
+			array(
+				'post_type'        => 'post',
+				'post_status'      => 'publish',
+				'numberposts'      => 60,
+				'meta_query'       => array( array( 'key' => NH_News::EFFECTIVE, 'value' => array( $from, $to ), 'compare' => 'BETWEEN', 'type' => 'DATE' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+				'suppress_filters' => false, // One version per story, in the reader's language (Knowledge Hub).
+			)
+		);
+		$types = self::types();
+		$out   = array();
+		foreach ( (array) $posts as $p ) {
+			$date = (string) get_post_meta( $p->ID, NH_News::EFFECTIVE, true );
+			if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) || $date < $from || $date > $to ) {
+				continue;
+			}
+			$type  = 'event' === (string) get_post_meta( $p->ID, NH_News::STATUS, true ) ? 'event' : 'law';
+			$out[] = array(
+				'id'          => 'news-' . $p->ID,
+				'date'        => $date,
+				'end'         => $date,
+				'title'       => html_entity_decode( get_the_title( $p ), ENT_QUOTES, 'UTF-8' ),
+				'type'        => $type,
+				'type_label'  => $types[ $type ][0],
+				'repeat_text' => '',
+				'link'        => (string) get_permalink( $p->ID ),
+				'link_label'  => __( 'Read the News', 'neurohr-members' ),
+				'note'        => '',
+				'states'      => array(),
+				'days'        => 0,
+			);
+		}
+		return $out;
 	}
 
 	public static function repeat_text( array $d ) {
@@ -342,7 +404,11 @@ class NHM_Dates {
 		return (string) get_user_meta( $user_id, 'nhm_location', true );
 	}
 
-	/** [nhm_hr_dates months="12"]: every date for the next months, by month, with type filters. */
+	/**
+	 * [nhm_hr_dates months="12"]: a month calendar (weeks start on Sunday) from this month on.
+	 * ‹ › and Today change the month; type chips filter; a day with dates narrows the list under the
+	 * calendar to that day (on phones the days show dots). Under the calendar: every date of the month.
+	 */
 	public static function shortcode( $atts ) {
 		$atts = shortcode_atts( array( 'months' => 12 ), $atts, 'nhm_hr_dates' );
 		$uid  = get_current_user_id();
@@ -350,39 +416,95 @@ class NHM_Dates {
 			return '';
 		}
 		NHM_Dashboard::enqueue();
-		$today = NHM_Greeting::now( $uid )->format( 'Y-m-d' );
-		// To the end of the month $months - 1 months from now (12 = this month and the next 11).
+		$utc    = new DateTimeZone( 'UTC' );
+		$today  = NHM_Greeting::now( $uid )->format( 'Y-m-d' );
 		$months = max( 1, min( 24, (int) $atts['months'] ) );
-		$last   = new DateTimeImmutable( substr( $today, 0, 7 ) . '-01 12:00:00', new DateTimeZone( 'UTC' ) );
-		$last   = $last->modify( '+' . $months . ' months' )->modify( '-1 day' );
-		$days   = (int) round( ( $last->getTimestamp() - strtotime( $today . ' 12:00:00 UTC' ) ) / DAY_IN_SECONDS );
-		$items = self::upcoming( $uid, $today, $days, 0, false );
-		$types = array();
-		foreach ( $items as $it ) {
+		$first  = new DateTimeImmutable( substr( $today, 0, 7 ) . '-01 12:00:00', $utc );
+		$last   = $first->modify( '+' . $months . ' months' )->modify( '-1 day' );
+		$items  = self::collect( $uid, $first->format( 'Y-m-d' ), $last->format( 'Y-m-d' ), $today, false );
+		// Day => item numbers (a range is on every day it covers).
+		$by_day = array();
+		$types  = array();
+		foreach ( $items as $n => $it ) {
 			$types[ $it['type'] ] = $it['type_label'];
+			$d                    = new DateTimeImmutable( $it['date'] . ' 12:00:00', $utc );
+			$e                    = new DateTimeImmutable( $it['end'] . ' 12:00:00', $utc );
+			for ( $k = 0; $d <= $e && $k < 62; $k++, $d = $d->modify( '+1 day' ) ) {
+				$by_day[ $d->format( 'Y-m-d' ) ][] = $n;
+			}
 		}
-		$h = '<div class="nhd nhd-cal" data-nhd-filter>';
+		$tones = self::types();
+		$week  = array();
+		for ( $k = 0; $k < 7; $k++ ) { // 1 Nov 2026 is a Sunday: Sunday first.
+			$week[] = wp_date( 'D', strtotime( '2026-11-' . sprintf( '%02d', 1 + $k ) . ' 12:00:00 UTC' ), $utc );
+		}
+
+		$h  = '<div class="nhd nhd-cal" data-nhd-cal>';
+		$h .= '<div class="nhd-cal__bar"><div class="nhd-cal__nav"><button type="button" class="nhd-cal__btn" data-nhd-prev aria-label="' . esc_attr__( 'Previous month', 'neurohr-members' ) . '">‹</button><h2 class="nhd-cal__title" data-nhd-title aria-live="polite">' . esc_html( wp_date( 'F Y', $first->getTimestamp(), $utc ) ) . '</h2><button type="button" class="nhd-cal__btn" data-nhd-next aria-label="' . esc_attr__( 'Next month', 'neurohr-members' ) . '">›</button><button type="button" class="nhd-cal__today" data-nhd-today>' . esc_html__( 'Today', 'neurohr-members' ) . '</button></div>';
 		if ( count( $types ) > 1 ) {
-			$h .= '<div class="nhd-chips" role="group" aria-label="' . esc_attr__( 'Show', 'neurohr-members' ) . '"><button type="button" class="nhd-chip is-on" data-nhd-show="" aria-pressed="true">' . esc_html__( 'All', 'neurohr-members' ) . '</button>';
+			$h .= '<div class="nhd-chips" role="group" aria-label="' . esc_attr__( 'Show', 'neurohr-members' ) . '"><button type="button" class="nhd-chip is-on" data-nhd-type="" aria-pressed="true">' . esc_html__( 'All', 'neurohr-members' ) . '</button>';
 			foreach ( $types as $k => $label ) {
-				$h .= '<button type="button" class="nhd-chip" data-nhd-show="' . esc_attr( $k ) . '" aria-pressed="false">' . esc_html( $label ) . '</button>';
+				$h .= '<button type="button" class="nhd-chip nhd-chip--' . esc_attr( isset( $tones[ $k ] ) ? $tones[ $k ][1] : 'grey' ) . '" data-nhd-type="' . esc_attr( $k ) . '" aria-pressed="false">' . esc_html( $label ) . '</button>';
 			}
 			$h .= '</div>';
 		}
-		$h .= self::state_hint( $uid );
-		if ( ! $items ) {
-			return $h . '<p class="nhd-empty">' . esc_html__( 'No dates yet.', 'neurohr-members' ) . '</p></div>';
-		}
-		$month = '';
-		foreach ( $items as $it ) {
-			$m = substr( max( $it['date'], $today ), 0, 7 );
-			if ( $m !== $month ) {
-				$h    .= ( '' === $month ? '' : '</ul></section>' ) . '<section class="nhd-cal__month"><h2>' . esc_html( wp_date( 'F Y', strtotime( $m . '-15 12:00:00 UTC' ), new DateTimeZone( 'UTC' ) ) ) . '</h2><ul class="nhd-dates">';
-				$month = $m;
+		$h .= '</div>' . self::state_hint( $uid );
+
+		$m = $first;
+		for ( $i = 0; $i < $months; $i++, $m = $m->modify( '+1 month' ) ) {
+			$ym    = $m->format( 'Y-m' );
+			$dim   = (int) $m->format( 't' );
+			$title = wp_date( 'F Y', $m->getTimestamp(), $utc );
+			$h    .= '<section class="nhd-cal__month" data-month="' . esc_attr( $ym ) . '" data-title="' . esc_attr( $title ) . '"' . ( $i ? ' hidden' : '' ) . '>';
+			$h    .= '<div class="nhd-cal__grid"><div class="nhd-cal__week" aria-hidden="true">';
+			foreach ( $week as $w ) {
+				$h .= '<span>' . esc_html( $w ) . '</span>';
 			}
-			$h .= self::row_html( $it );
+			$h   .= '</div><div class="nhd-cal__days">';
+			$lead = (int) $m->format( 'w' ); // 0 = Sunday.
+			for ( $k = 0; $k < $lead; $k++ ) {
+				$h .= '<span class="nhd-cal__day is-out" aria-hidden="true"></span>';
+			}
+			for ( $day = 1; $day <= $dim; $day++ ) {
+				$date = $ym . '-' . sprintf( '%02d', $day );
+				$list = isset( $by_day[ $date ] ) ? $by_day[ $date ] : array();
+				$cls  = 'nhd-cal__day' . ( $date === $today ? ' is-today' : '' ) . ( $date < $today ? ' is-past' : '' );
+				$hol  = false;
+				$evs  = '';
+				foreach ( $list as $n ) {
+					$it   = $items[ $n ];
+					$hol  = $hol || 'holiday' === $it['type'];
+					$tone = isset( $tones[ $it['type'] ] ) ? $tones[ $it['type'] ][1] : 'grey';
+					$evs .= '<span class="nhd-cal__ev nhd-ev--' . esc_attr( $tone ) . '" data-type="' . esc_attr( $it['type'] ) . '"><i aria-hidden="true"></i><span>' . esc_html( $it['title'] ) . '</span></span>';
+				}
+				$cls .= $hol ? ' is-holiday' : '';
+				if ( $list ) {
+					/* translators: 1: date, 2: number of dates */
+					$label = sprintf( _n( '%1$s, %2$d date', '%1$s, %2$d dates', count( $list ), 'neurohr-members' ), wp_date( 'j F', strtotime( $date . ' 12:00:00 UTC' ), $utc ), count( $list ) );
+					$h    .= '<button type="button" class="' . esc_attr( $cls . ' has-ev' ) . '" data-day="' . esc_attr( $date ) . '" aria-label="' . esc_attr( $label ) . '" aria-pressed="false"><b>' . (int) $day . '</b><span class="nhd-cal__evs">' . $evs . '</span></button>';
+				} else {
+					$h .= '<span class="' . esc_attr( $cls ) . '"><b>' . (int) $day . '</b></span>';
+				}
+			}
+			$h   .= '</div></div>';
+			$h   .= '<div class="nhd-cal__list"><div class="nhd-cal__listhead"><h3 data-nhd-listtitle data-month-text="' . esc_attr__( 'This Month', 'neurohr-members' ) . '">' . esc_html__( 'This Month', 'neurohr-members' ) . '</h3><button type="button" class="nhd-cal__all" data-nhd-all hidden>' . esc_html__( 'Show the Whole Month', 'neurohr-members' ) . '</button></div>';
+			$rows = '';
+			foreach ( $items as $it ) {
+				if ( substr( $it['date'], 0, 7 ) > $ym || substr( $it['end'], 0, 7 ) < $ym ) {
+					continue;
+				}
+				$days = array();
+				$d    = new DateTimeImmutable( max( $it['date'], $ym . '-01' ) . ' 12:00:00', $utc );
+				$e    = new DateTimeImmutable( min( $it['end'], $ym . '-' . sprintf( '%02d', $dim ) ) . ' 12:00:00', $utc );
+				for ( $k = 0; $d <= $e && $k < 62; $k++, $d = $d->modify( '+1 day' ) ) {
+					$days[] = $d->format( 'Y-m-d' );
+				}
+				$rows .= str_replace( '<li class="nhd-date ', '<li data-days="' . esc_attr( implode( ' ', $days ) ) . '" class="nhd-date ', self::row_html( $it ) );
+			}
+			$h .= '<ul class="nhd-dates">' . $rows . '</ul><p class="nhd-empty" data-nhd-none' . ( '' !== $rows ? ' hidden' : '' ) . '>' . esc_html__( 'No dates this month.', 'neurohr-members' ) . '</p>';
+			$h .= '</div></section>';
 		}
-		return $h . '</ul></section></div>';
+		return $h . '</div>';
 	}
 
 	/** "Set your state in your Profile to see state holidays." when the member has none. */

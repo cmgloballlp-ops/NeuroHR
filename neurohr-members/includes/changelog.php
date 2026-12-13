@@ -8,6 +8,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.7.1' => array(
+		'date'  => '13 Dec 2026',
+		'items' => array(
+			'Key HR Dates calendar ([nhm_hr_dates]) is a month calendar: weeks start on Sunday, ‹ › and Today, type filters, coloured labels in the days on computers and dots on phones, public holidays tinted, today marked; a day narrows the list under the calendar, which shows every date of the month.',
+			'HR News with an Effective date (Knowledge Hub 0.17, News details) are added to Key HR Dates by themselves: Law in Force, or Event for news marked Event, linked to the news (Settings → Dashboard: on/off and how many days before).',
+			'Profile photos and initials have the iPhone-icon shape (squircle) everywhere: Dashboard, top bar, account menu, My Account, NeuroHR App\'s More sheet and app home.',
+			'Dashboard: the line under the greeting is darker and a little bigger, also on phones; lines in quotation marks ("…" or “…”) show in italics (also [nhm_greeting part="line"]). Phones: Your Plan comes before Key HR Dates and Continue Reading before Latest for You; "Popular:" no longer squeezes.',
+		),
+	),
 	'0.7.0' => array(
 		'date'  => '13 Dec 2026',
 		'items' => array(
