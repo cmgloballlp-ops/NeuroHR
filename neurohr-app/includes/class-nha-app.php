@@ -1,7 +1,7 @@
 <?php
 /**
  * NeuroHR App: the member area as a phone app.
- * Bottom bar (Home · Hub · Search · Templates · More), full-screen search, the More sheet
+ * Bottom bar (Home · News · Search · Hub · More), full-screen search, the More sheet
  * (shortcuts from Appearance → Menus → "Phone: More shortcuts"), the app home on the
  * Dashboard page, and an app header on Knowledge Hub pages. Phones only; computers keep
  * the NeuroHR Members sidebar.
@@ -44,6 +44,7 @@ class NHA_App {
 			'notifications' => $account ? add_query_arg( 'tab', 'notifications', $account ) : '',
 			'news'          => $news ? (string) get_permalink( $news ) : '',
 			'payroll'       => shortcode_exists( 'nh_payroll_calculator' ) ? NHM_Shell::page_with( 'nh_payroll_calculator' ) : '',
+			'tools'         => self::page_url( 'hr-tools' ),
 			'logout'        => wp_logout_url(),
 		);
 		$links = apply_filters( 'nhm_app_links', $links );
@@ -53,27 +54,43 @@ class NHA_App {
 		return $links;
 	}
 
+	/** Address of a page by its slug, or ''. */
+	private static function page_url( $slug ) {
+		$page = get_page_by_path( $slug );
+		return $page && 'publish' === $page->post_status ? (string) get_permalink( $page->ID ) : '';
+	}
+
 	private static function path( $url ) {
 		$p = (string) wp_parse_url( (string) $url, PHP_URL_PATH );
 		return '/' . trim( $p, '/' ) . ( '' === trim( $p, '/' ) ? '' : '/' );
 	}
 
-	/** Which bottom-bar tab the current page belongs to. */
+	/** Which bottom-bar tab the current page belongs to: home, news, hub or more. */
 	public static function current_tab( array $links ) {
+		// News: the posts page, news posts and their categories / tags.
+		if ( is_home() || is_singular( 'post' ) || is_category() || is_tag() ) {
+			return 'news';
+		}
+		// Hub: every Knowledge Hub page (articles, cases, FAQs, templates, videos, topics, Saved).
+		if ( ( class_exists( 'NH_Frontend' ) && method_exists( 'NH_Frontend', 'is_hub' ) && NH_Frontend::is_hub() )
+			|| ( class_exists( 'NH_App' ) && method_exists( 'NH_App', 'is_saved_page' ) && NH_App::is_saved_page() ) ) {
+			return 'hub';
+		}
 		$req  = self::path( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$best = '';
 		$len  = 0;
-		foreach ( array( 'home', 'hub', 'templates', 'account' ) as $key ) {
+		$map  = array( 'home' => 'home', 'news' => 'news', 'hub' => 'hub', 'templates' => 'hub', 'cases' => 'hub', 'videos' => 'hub', 'faq' => 'hub', 'saved' => 'hub', 'account' => 'more' );
+		foreach ( $map as $key => $tab ) {
 			if ( empty( $links[ $key ] ) ) {
 				continue;
 			}
 			$p = self::path( $links[ $key ] );
 			if ( '/' !== $p && 0 === strpos( $req, $p ) && strlen( $p ) > $len ) {
-				$best = $key;
+				$best = $tab;
 				$len  = strlen( $p );
 			}
 		}
-		return 'account' === $best ? 'more' : $best;
+		return $best;
 	}
 
 	/* ---------- Page chrome ---------- */
@@ -108,12 +125,14 @@ class NHA_App {
 				'sw'      => NHA_PWA::on() ? home_url( '/nhm-sw.js' ) : '',
 				'ahead'    => NHA_Speed::ahead_urls(),
 				'feedback' => (bool) NHA_Settings::get( 'feedback' ),
+				'haptic'   => (bool) NHA_Settings::get( 'haptic' ),
 				'prefetch' => NHA_Speed::on(),
 				'never'    => array( '/wp-', '/logout', '/nhm-', '/feed' ),
 				'strings' => array(
 					'none'    => __( 'No results yet. Press Enter to search everything.', 'neurohr-app' ),
 					'loading' => __( 'Searching…', 'neurohr-app' ),
-					'all'     => __( 'See All Results', 'neurohr-app' ),
+					/* translators: %d: number of results */
+					'all'     => __( 'See all %d results', 'neurohr-app' ),
 					'more'    => __( 'Swipe the table to see more', 'neurohr-app' ),
 				),
 			)
@@ -137,11 +156,11 @@ class NHA_App {
 		};
 		$h  = '<nav class="nha-tabbar" aria-label="' . esc_attr__( 'App menu', 'neurohr-app' ) . '"><div class="nha-tabbar__in">';
 		$h .= $tab( 'home', $l['home'], 'home', __( 'Home', 'neurohr-app' ) );
-		$h .= $tab( 'hub', $l['hub'], 'book', __( 'Hub', 'neurohr-app' ) );
+		$h .= $tab( 'news', $l['news'] ? $l['news'] : $l['home'], 'news', __( 'News', 'neurohr-app' ) );
 		$h .= '<button type="button" class="nha-tab" data-nhm-search-open>' . self::ico( 'search' ) . '<span>' . esc_html__( 'Search', 'neurohr-app' ) . '</span></button>';
-		$h .= $l['templates'] ? $tab( 'templates', $l['templates'], 'file', __( 'Templates', 'neurohr-app' ) ) : $tab( 'news', $l['news'] ? $l['news'] : $l['home'], 'news', __( 'News', 'neurohr-app' ) );
+		$h .= $tab( 'hub', $l['hub'], 'book', __( 'Hub', 'neurohr-app' ) );
 		$h .= '<button type="button" class="nha-tab' . ( 'more' === $cur ? ' is-on' : '' ) . '" data-nhm-more-open aria-haspopup="dialog">' . self::ico( 'more' ) . '<span>' . esc_html__( 'More', 'neurohr-app' ) . '</span></button>';
-		$h .= '</div></nav>';
+		$h .= '<i class="nha-tabbar__pill" aria-hidden="true"></i></div></nav>';
 		$h .= self::search_screen();
 		$h .= self::more_sheet( $l );
 		$h .= self::loading_html();
@@ -213,17 +232,17 @@ class NHA_App {
 					continue;
 				}
 				$icon  = (string) get_post_meta( $item->ID, NHM_Visibility::META_ICON, true );
-				$out[] = array( $item->title, $item->url, '' !== $icon ? $icon : 'dot' );
+				$out[] = array( $item->title, $item->url, '' !== $icon ? $icon : self::guess_icon( $item->url, $item->title ) );
 			}
 			return array_slice( $out, 0, 9 );
 		}
 		$defaults = array(
-			array( __( 'HR News', 'neurohr-app' ), isset( $l['news'] ) ? $l['news'] : '', 'news' ),
-			array( ! empty( $l['cases_label'] ) ? $l['cases_label'] : __( 'Case Insights', 'neurohr-app' ), isset( $l['cases'] ) ? $l['cases'] : '', 'scale' ),
-			array( ! empty( $l['videos_label'] ) ? $l['videos_label'] : __( 'Videos', 'neurohr-app' ), isset( $l['videos'] ) ? $l['videos'] : '', 'video' ),
+			array( ! empty( $l['cases_label'] ) ? $l['cases_label'] : __( 'Legal Case Studies', 'neurohr-app' ), isset( $l['cases'] ) ? $l['cases'] : '', 'scale' ),
+			array( ! empty( $l['templates_label'] ) ? $l['templates_label'] : __( 'HR Templates', 'neurohr-app' ), isset( $l['templates'] ) ? $l['templates'] : '', 'file' ),
+			array( ! empty( $l['videos_label'] ) ? $l['videos_label'] : __( 'Video Learning', 'neurohr-app' ), isset( $l['videos'] ) ? $l['videos'] : '', 'video' ),
+			array( ! empty( $l['faq_label'] ) ? $l['faq_label'] : __( 'HR FAQs', 'neurohr-app' ), isset( $l['faq'] ) ? $l['faq'] : '', 'help' ),
+			array( __( 'HR Tools', 'neurohr-app' ), isset( $l['tools'] ) ? $l['tools'] : '', 'tools' ),
 			array( __( 'Saved', 'neurohr-app' ), isset( $l['saved'] ) ? $l['saved'] : '', 'bookmark' ),
-			array( ! empty( $l['faq_label'] ) ? $l['faq_label'] : __( 'FAQ', 'neurohr-app' ), isset( $l['faq'] ) ? $l['faq'] : '', 'help' ),
-			array( __( 'Payroll', 'neurohr-app' ), isset( $l['payroll'] ) ? $l['payroll'] : '', 'calc' ),
 		);
 		foreach ( $defaults as $d ) {
 			if ( '' !== (string) $d[1] ) {
@@ -231,6 +250,38 @@ class NHA_App {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * An icon for a shortcut that has none chosen in Appearance → Menus, from its address and
+	 * name. Nothing matches: an arrow (never empty).
+	 */
+	public static function guess_icon( $url, $title = '' ) {
+		$text  = strtolower( (string) wp_parse_url( (string) $url, PHP_URL_PATH ) . ' ' . $title );
+		$rules = array(
+			'bookmark' => array( 'saved', 'bookmark' ),
+			'scale'    => array( 'case', 'legal', 'law', 'court' ),
+			'file'     => array( 'template', 'form', 'letter', 'document' ),
+			'video'    => array( 'video', 'learning', 'course', 'webinar', 'training' ),
+			'help'     => array( 'faq', 'question', 'help' ),
+			'calc'     => array( 'payroll', 'calculator', 'salary', 'termination' ),
+			'tools'    => array( 'tool' ),
+			'news'     => array( 'news', 'update' ),
+			'book'     => array( 'insight', 'knowledge', 'hub', 'article', 'guide' ),
+			'user'     => array( 'personality', 'disc', 'test', 'profile', 'account' ),
+			'receipt'  => array( 'billing', 'invoice', 'plan' ),
+			'calendar' => array( 'event', 'calendar', 'holiday' ),
+			'chat'     => array( 'contact', 'support', 'consult' ),
+			'bell'     => array( 'notification' ),
+		);
+		foreach ( $rules as $icon => $words ) {
+			foreach ( $words as $w ) {
+				if ( false !== strpos( $text, $w ) ) {
+					return $icon;
+				}
+			}
+		}
+		return 'arrow';
 	}
 
 	private static function more_sheet( array $l ) {
@@ -255,7 +306,9 @@ class NHA_App {
 			if ( $m['company_id'] ) {
 				$rows[] = array( __( 'My Company', 'neurohr-app' ), $l['company'], '' );
 			}
-			$rows[] = array( __( 'Notifications', 'neurohr-app' ), $l['notifications'], '' );
+			if ( NHA_Settings::get( 'more_notify' ) ) { // Off until app notifications exist.
+				$rows[] = array( __( 'Notifications', 'neurohr-app' ), $l['notifications'], '' );
+			}
 		}
 		if ( current_user_can( 'edit_posts' ) ) {
 			$rows[] = array( __( 'Site Admin', 'neurohr-app' ), admin_url(), '' );

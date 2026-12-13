@@ -8,6 +8,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.1.3' => array(
+		'date'  => '13 Dec 2026',
+		'items' => array(
+			'Bottom bar: Home · News · Search · Hub · More (News was Hub, Hub was Templates). News lights up on the news page, news posts and their categories; Hub on every Knowledge Hub page (articles, cases, FAQs, templates, videos, topics, Saved).',
+			'Bottom bar is smaller (about 58px high instead of 72px; smaller icons and labels). The dark pill slides to the tapped tab, the tab dips when pressed, and Android phones give a short buzz (setting: Short buzz when a bottom-bar tab is tapped). Phones set to reduce motion get no animation and no buzz.',
+			'Articles: the title is smaller (21px), and headings inside the article are always smaller than the title (h1 and h2 19px, h3 17px), even when the theme or pasted text makes them big.',
+			'Search: "See all 42 results →" is a full-width button under the results (it was squeezed into the icon column).',
+			'More sheet: Notifications is hidden until app notifications exist (setting: Show "Notifications" in the More sheet). Email preferences stay in My Account.',
+			'More shortcuts: default Legal Case Studies, HR Templates, Video Learning, HR FAQs, HR Tools (/hr-tools/), Saved. Menu items without an icon get one from their address and name (e.g. templates → document, tools → tools), or an arrow; never empty. Needs NeuroHR Members 0.6.1 (icon field with preview, new icons).',
+		),
+	),
 	'0.1.2' => array(
 		'date'  => '28 Nov 2026',
 		'items' => array(

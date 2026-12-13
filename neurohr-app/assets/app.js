@@ -81,7 +81,7 @@
 					h += '<a href="' + esc( it.url ) + '" data-q="' + esc( q ) + '"><i aria-hidden="true">' + esc( ab ) + '</i><span><b>' + mark( it.title, q ) + '</b><small>' + esc( it.meta || '' ) + '</small></span>' + ( it.locked ? '<span class="is-lock" title="' + esc( it.locked ) + '">🔒</span>' : '<span></span>' ) + '</a>';
 				} );
 				if ( d.all && d.total > d.items.length ) {
-					h += '<a class="nhm-res__all" href="' + esc( d.all ) + '">' + esc( S.all || 'See All' ) + ' (' + d.total + ')</a>';
+					h += '<a class="nhm-res__all" href="' + esc( d.all ) + '">' + esc( ( S.all || 'See all %d results' ).replace( '%d', d.total ) ) + ' <span aria-hidden="true">→</span></a>';
 				}
 				results.innerHTML = h + '</div>';
 			} )
@@ -274,10 +274,6 @@
 		var u = plainLink( a );
 		if ( ! u || ! cfg.feedback || ! phone.matches || u.hash && u.pathname === location.pathname ) { return; }
 		if ( /\/logout|nh_download|nh_video|\/wp-content\/|\.(pdf|docx?|xlsx?|pptx?|zip|csv|png|jpe?g)$/i.test( u.href ) ) { return; }
-		if ( a.hasAttribute( 'data-nha-tab' ) ) {
-			document.querySelectorAll( '.nha-tab.is-on' ).forEach( function ( t ) { t.classList.remove( 'is-on' ); } );
-			a.classList.add( 'is-on' );
-		}
 		going();
 	} );
 
@@ -337,4 +333,66 @@
 	if ( phone.matches ) {
 		if ( 'loading' === document.readyState ) { document.addEventListener( 'DOMContentLoaded', tables ); } else { tables(); }
 	}
+} )();
+
+/* NeuroHR App 0.1.3: bottom bar. The dark pill slides to the tapped tab, the tab dips when pressed, Android buzzes. */
+( function () {
+	'use strict';
+	var cfg = window.nhmApp || {};
+	var bar = document.querySelector( '.nha-tabbar' );
+	var inner = bar && bar.querySelector( '.nha-tabbar__in' );
+	var pill = bar && bar.querySelector( '.nha-tabbar__pill' );
+	if ( ! bar || ! inner || ! pill ) { return; }
+	var still = window.matchMedia( '(prefers-reduced-motion: reduce)' );
+	var tabs = Array.prototype.slice.call( inner.querySelectorAll( '.nha-tab' ) );
+	var start = inner.querySelector( '.nha-tab.is-on' ); // The tab of this page, as the server sent it.
+
+	function place( tab, animate ) {
+		if ( ! tab ) { pill.classList.remove( 'is-shown' ); return; }
+		bar.classList.toggle( 'is-moving', !! animate && ! still.matches );
+		pill.style.width = tab.offsetWidth + 'px';
+		pill.style.transform = 'translateX(' + tab.offsetLeft + 'px)';
+		pill.classList.add( 'is-shown' );
+	}
+	function choose( tab, animate ) {
+		tabs.forEach( function ( t ) {
+			var on = t === tab;
+			t.classList.toggle( 'is-on', on );
+			if ( on ) { t.setAttribute( 'aria-current', 'page' ); } else { t.removeAttribute( 'aria-current' ); }
+		} );
+		place( tab, animate );
+	}
+	bar.classList.add( 'has-pill' );
+	place( start, false );
+	window.addEventListener( 'resize', function () { place( inner.querySelector( '.nha-tab.is-on' ), false ); } );
+	// Back from another page (kept in memory): the tab of this page again.
+	window.addEventListener( 'pageshow', function ( e ) { if ( e.persisted ) { choose( start, false ); } } );
+
+	function buzz() {
+		if ( cfg.haptic && ! still.matches && navigator.vibrate ) {
+			try { navigator.vibrate( 10 ); } catch ( err ) {}
+		}
+	}
+	// Pressed look also for a quick tap that ends before the browser paints :active.
+	inner.addEventListener( 'pointerdown', function ( e ) {
+		var t = e.target.closest( '.nha-tab' );
+		if ( ! t ) { return; }
+		t.classList.add( 'is-pressed' );
+		var up = function () {
+			setTimeout( function () { t.classList.remove( 'is-pressed' ); }, 90 );
+			document.removeEventListener( 'pointerup', up );
+			document.removeEventListener( 'pointercancel', up );
+		};
+		document.addEventListener( 'pointerup', up );
+		document.addEventListener( 'pointercancel', up );
+	} );
+	inner.addEventListener( 'click', function ( e ) {
+		var t = e.target.closest( '.nha-tab' );
+		if ( ! t ) { return; }
+		buzz();
+		// Links to another page: the pill slides there while the page loads. Search and More open on top and keep it.
+		if ( t.hasAttribute( 'data-nha-tab' ) && ! e.metaKey && ! e.ctrlKey && ! e.shiftKey && 0 === e.button && t.href.split( '#' )[ 0 ] !== location.href.split( '#' )[ 0 ] ) {
+			choose( t, true );
+		}
+	} );
 } )();

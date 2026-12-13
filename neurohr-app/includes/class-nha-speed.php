@@ -67,7 +67,7 @@ class NHA_Speed {
 		$cur   = NHA_App::current_tab( $links );
 		$open  = '' !== $cur && ! empty( $links[ $cur ] ) ? $links[ $cur ] : '';
 		$out   = array();
-		foreach ( array( 'home', 'hub', 'templates' ) as $key ) {
+		foreach ( array( 'home', 'news', 'hub' ) as $key ) {
 			if ( $key !== $cur && ! empty( $links[ $key ] ) && $links[ $key ] !== $open && false === strpos( $links[ $key ], '?' ) ) {
 				$out[] = $links[ $key ];
 			}

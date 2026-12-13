@@ -56,17 +56,19 @@ class NHA_Admin {
 		wp_nonce_field( 'nha_save' );
 
 		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-smartphone"></span>' . esc_html__( 'Phone Layout', 'neurohr-app' ) . '</h2>';
-		echo '<p class="nhm-admin-card__intro">' . esc_html__( 'On phones the member area looks like an app: a floating bottom bar (Home · Hub · Search · Templates · More), a full-screen search, the More sheet and a small header with a back button on Knowledge Hub pages. Computers keep the sidebar.', 'neurohr-app' ) . '</p>';
+		echo '<p class="nhm-admin-card__intro">' . esc_html__( 'On phones the member area looks like an app: a floating bottom bar (Home · News · Search · Hub · More), a full-screen search, the More sheet and a small header with a back button on Knowledge Hub pages. Computers keep the sidebar.', 'neurohr-app' ) . '</p>';
 		self::toggle( 'app_on', __( 'Use the app layout on phones', 'neurohr-app' ) );
 		self::toggle( 'app_home', __( 'App home on the Dashboard page', 'neurohr-app' ), __( 'Phones see the greeting, the plan card with days left and "Latest for You" at the top of the page set in Members → Settings → Pages ("Logged-in members who open the home page go to"). The greeting texts are in Members → Settings → Member Area.', 'neurohr-app' ) );
-		echo '<p class="description">' . wp_kses_post( sprintf( /* translators: %s: link */ __( 'Shortcuts in the More sheet: <a href="%s">Appearance → Menus</a>, location "Phone: More shortcuts" (6 look best, each with an icon).', 'neurohr-app' ), esc_url( admin_url( 'nav-menus.php' ) ) ) ) . '</p>';
+		self::toggle( 'haptic', __( 'Short buzz when a bottom-bar tab is tapped', 'neurohr-app' ), __( 'Android phones only (iPhone does not allow it). Phones set to reduce motion get no buzz.', 'neurohr-app' ) );
+		self::toggle( 'more_notify', __( 'Show "Notifications" in the More sheet', 'neurohr-app' ), __( 'Leave off until app notifications exist. Email preferences stay in My Account → Notifications.', 'neurohr-app' ) );
+		echo '<p class="description">' . wp_kses_post( sprintf( /* translators: %s: link */ __( 'Shortcuts in the More sheet: <a href="%s">Appearance → Menus</a>, location "Phone: More shortcuts" (6 look best). Open each menu item and choose its "Icon (sidebar and phone app)"; items without one get an icon from their address (e.g. /hr-templates/ → document, /hr-tools/ → tools), or an arrow. Use Appearance → Menus, not the Customizer: the Customizer does not show the icon field.', 'neurohr-app' ), esc_url( admin_url( 'nav-menus.php' ) ) ) ) . '</p>';
 		echo '</section>';
 
 		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-performance"></span>' . esc_html__( 'Speed', 'neurohr-app' ) . '</h2>';
 		echo '<p class="nhm-admin-card__intro">' . esc_html__( 'Members-only pages cannot be cached, so each page is made fresh. These make changing pages feel quicker.', 'neurohr-app' ) . '</p>';
 		self::toggle( 'feedback', __( 'Answer every tap at once', 'neurohr-app' ), __( 'The tab changes colour, a bar runs along the top and grey shapes show where the page will appear.', 'neurohr-app' ) );
 		self::toggle( 'prefetch', __( 'Start loading when a link is touched', 'neurohr-app' ), __( 'Chrome and Android phones. Saves about 0.2 to 1 second per page. iPhone (Safari) ignores it.', 'neurohr-app' ) );
-		self::toggle( 'ahead', __( 'Load the bottom-bar pages in the background', 'neurohr-app' ), __( 'After a page has opened, Home, Hub and Templates are loaded quietly, so the tabs open almost at once. Each page view then asks the server for up to 2 more pages: turn this off if the site gets slow when many members are online.', 'neurohr-app' ) );
+		self::toggle( 'ahead', __( 'Load the bottom-bar pages in the background', 'neurohr-app' ), __( 'After a page has opened, Home, News and Hub are loaded quietly, so the tabs open almost at once. Each page view then asks the server for up to 2 more pages: turn this off if the site gets slow when many members are online.', 'neurohr-app' ) );
 		echo '<p class="description">' . esc_html__( 'Never loaded early: log out, downloads, videos, payment and form links, admin pages. Loading early does not count as a view or a download.', 'neurohr-app' ) . '</p>';
 		echo '</section>';
 
