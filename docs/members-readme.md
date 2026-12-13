@@ -1,4 +1,6 @@
-# NeuroHR Members — v0.7.3
+# NeuroHR Members — v0.7.4
+
+**New in 0.7.4:** My account → Preferences → **Content Language** (English / 中文) decides which version of an article opens first (with Knowledge Hub 0.17.2; the app's More menu changes it too). Fixed: 中文 was saved as English. Never saved = English.
 
 Replaces MemberPress on neurohr.com.my. It manages levels, personal plans, company accounts with seats, plan end dates and reminders, the login / registration / account pages (as shortcodes on your own pages), and members-only pages.
 It also tells the Knowledge Hub (0.8.1) and Simple Payroll (0.5.0) which level each person has, gives logged-in people one member-area layout on every page, and hides WordPress's own login screens.

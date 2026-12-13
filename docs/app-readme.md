@@ -1,4 +1,4 @@
-# NeuroHR App — v0.1.3
+# NeuroHR App — v0.1.4
 
 The NeuroHR member area as a phone app. Phones only (768px and narrower); computers keep the NeuroHR Members sidebar.
 Needs **NeuroHR Members 0.6.1** or newer; works with **NeuroHR Knowledge Hub 0.14** or newer.
@@ -7,7 +7,7 @@ Needs **NeuroHR Members 0.6.1** or newer; works with **NeuroHR Knowledge Hub 0.1
 
 - **Bottom bar**: a floating capsule with Home · News · Search · Hub · More; the open tab is a dark pill with an orange icon that slides to the tapped tab (pressed tabs dip; Android buzzes briefly).
 - **Search**: full-screen, results while typing (Knowledge Hub live search), recent searches.
-- **More sheet**: profile, shortcuts (Appearance → Menus → location *Phone: More shortcuts*, icon chosen per item or picked from its address; default: Legal Case Studies, HR Templates, Video Learning, HR FAQs, HR Tools, Saved), My Account, Plan & Billing, My Company, Install the app, Log Out. Notifications only when switched on.
+- **More sheet**: profile, shortcuts (Appearance → Menus → location *Phone: More shortcuts*, icon chosen per item or picked from its address; default: Legal Case Studies, HR Templates, Video Learning, HR FAQs, HR Tools, Saved), My Account, Plan & Billing, My Company, **Content Language** (English / 中文, saved to My account; with Knowledge Hub 0.17.2), Install the app, Log Out. Notifications only when switched on.
 - **App home** on the Dashboard page: date, greeting (`[nhm_greeting]` texts from Members), swipeable plan card with days left, today's line, Renew / Upgrade card, *Latest for You*.
 - **Hub pages**: small header with a back button (resources: Save + Share), section chips and the newest item on section homes, two-column topic cards, timeline lists, template cards, sticky template bar.
 - **Never wider than the phone**: long links wrap, pictures and videos shrink, and **tables scroll sideways on their own** (the whole table moves, "Swipe the table to see more").
@@ -21,7 +21,7 @@ Members → **Phone App**: phone layout, app home, buzz on tap, Notifications in
 ## Install / update
 
 1. Update **NeuroHR Members to 0.6.1** first (Knowledge Hub 0.14 or newer).
-2. Then update **NeuroHR App to 0.1.3** (Plugins → Add New → Upload → *Replace current with uploaded*).
+2. Then update **NeuroHR App to 0.1.4** (Plugins → Add New → Upload → *Replace current with uploaded*).
 3. Open the site on a phone. If you use a caching plugin, exclude `/nhm-sw.js` and `/nhm-manifest.webmanifest`.
 
 Turning NeuroHR App off: phones get the normal Members layout (sidebar drawer) again; nothing is lost.
@@ -34,6 +34,11 @@ Turning NeuroHR App off: phones get the normal Members layout (sidebar drawer) a
 - [ ] Topic page and article: back button works; Save and Share on articles.
 - [ ] More sheet, search screen, My Account list, Plan & Billing look as before.
 - [ ] Android Chrome: open a page, wait a second, tap Hub: it opens almost at once.
+
+### Checks for 0.1.4 (phone)
+
+- [ ] More → Content Language shows EN; tap it: English / 中文 open under it; pick 中文: the page reloads, the row shows 中文, and Dashboard / Hub show Chinese versions where they exist.
+- [ ] My Account → Preferences shows Content Language 中文 too.
 
 ### Checks for 0.1.3 (phone)
 
