@@ -59,7 +59,7 @@ $titles = array_column( $up, 'title' );
 ok( in_array( 'Christmas Day', $titles, true ), 'Christmas shows (12 days ahead, shows 30 days before)' );
 ok( in_array( 'Pay EPF, SOCSO, EIS and PCB for November Wages', $titles, true ) && in_array( 'Pay EPF, SOCSO, EIS and PCB for December Wages', $titles, true ), 'EPF this month and next (shows 40 days before)' );
 ok( ! in_array( 'New Act in Force', $titles, true ), 'Pro-only date hidden from a Free member' );
-ok( ! in_array( 'Kedah Holiday', $titles, true ), 'state holiday hidden without a state' );
+ok( in_array( 'Kedah Holiday', $titles, true ), 'no state set: state holiday shown (with its states)' );
 ok( in_array( 'Webinar Week', $titles, true ), 'range under way shows' );
 ok( $up === array_values( $up ) && '2026-12-10' === $up[0]['date'] && $up[0]['days'] < 0, 'sorted by date; the range under way first' );
 update_user_meta( 40, 'nhm_location', 'Kedah' );
@@ -186,6 +186,43 @@ ok( false !== strpos( file_get_contents( $W . '/neurohr-members/assets/shell.css
 ok( false !== strpos( file_get_contents( $W . '/neurohr-members/assets/dashboard.css' ), '.nhd-plan { order: 3; }' ), 'phone order: plan before dates' );
 wp_set_current_user( 0 );
 ok( '' === NHM_Dashboard::shortcode() && '' === NHM_Dates::shortcode( array() ), 'nothing for visitors' );
+
+// ---------- 0.7.2: holiday lists (the owner's 2027 list), bulk delete ----------
+list( $st, $bad ) = NHM_Dates::parse_states( 'Melaka, Negeri Sembilan, Pahang, Penang, Perak, Selangor, Sabah, Sarawak, Kuala Lumpur, Labuan, Putrajaya' );
+ok( 11 === count( $st ) && in_array( 'Pulau Pinang', $st, true ) && in_array( 'W.P. Kuala Lumpur', $st, true ) && in_array( 'W.P. Labuan', $st, true ) && in_array( 'W.P. Putrajaya', $st, true ) && ! $bad, 'states: Penang, Kuala Lumpur, Labuan, Putrajaya understood' );
+ok( array( array(), array() ) === NHM_Dates::parse_states( 'Malaysia (all states)' ), '"Malaysia (all states)" = all states' );
+list( $st, $bad ) = NHM_Dates::parse_states( 'Sabah, Labuann' );
+ok( array( 'Sabah' ) === $st && array( 'Labuann' ) === $bad, 'a word that is not a state is reported' );
+list( $st ) = NHM_Dates::parse_states( 'Peninsular' );
+ok( 14 === count( $st ) && in_array( 'W.P. Labuan', $st, true ) && ! in_array( 'Sabah', $st, true ), 'Peninsular = 11 states + 3 federal territories' );
+$tsv  = file_get_contents( __DIR__ . '/fixtures/holidays-2027.tsv' );
+$rows = NHM_Dates::parse_holidays( NHM_Dates::read_text_table( $tsv ) );
+ok( 50 === count( $rows ), 'pasted from Excel: 50 holidays, heading skipped (' . count( $rows ) . ')' );
+ok( 50 === count( array_filter( $rows, function ( $r ) { return $r['ok']; } ) ), 'every row of the owner\'s list understood' );
+ok( '2027-01-06' === $rows[1]['date'] && "Isra and Mi'raj" === $rows[1]['title'] && array( 'Kedah', 'Negeri Sembilan', 'Perlis', 'Terengganu' ) === $rows[1]['states'], 'dd/mm/yyyy, title and states read right' );
+ok( array() === $rows[5]['states'] && 'Chinese New Year' === $rows[5]['title'], 'all-states holiday' );
+$x = NHM_Dates::parse_holidays( NHM_Dates::read_xlsx( __DIR__ . '/fixtures/holidays-2027.xlsx' ) );
+ok( 50 === count( $x ) && '2027-12-26' === $x[49]['date'] && $x[49]['ok'], 'Excel .xlsx with date numbers read the same (' . count( $x ) . ')' );
+$csv = NHM_Dates::parse_holidays( NHM_Dates::read_text_table( "Date,Holiday,Region\n01/05/2027,Labour Day,\"Malaysia (all states)\"\n30/05/2027,Harvest Festival,\"Sabah, Labuan\"\nxx,Bad,Johor" ) );
+ok( 3 === count( $csv ) && $csv[1]['ok'] && array( 'Sabah', 'W.P. Labuan' ) === $csv[1]['states'] && ! $csv[2]['ok'], 'CSV with quoted regions; bad date flagged' );
+// Save: replace the year.
+NHM_Dates::save( array( 'title' => 'Old 2027 Holiday', 'type' => 'holiday', 'repeat' => 'once', 'date' => '2027-04-04' ) );
+NHM_Dates::save( array( 'title' => 'Old 2026 Holiday', 'type' => 'holiday', 'repeat' => 'once', 'date' => '2026-12-30' ) );
+list( $saved, $skipped ) = NHM_Dates::save_holidays( $rows, true );
+ok( 50 === $saved && 0 === $skipped, 'replace: 50 saved' );
+$titles27 = array_column( NHM_Dates::holidays_of( 2027 ), 'title' );
+ok( 50 === count( $titles27 ) && ! in_array( 'Old 2027 Holiday', $titles27, true ) && ! in_array( "New Year's Day", array( 'x' ), true ), 'replace removed the old 2027 holidays (' . count( $titles27 ) . ')' );
+ok( in_array( 'Old 2026 Holiday', array_column( NHM_Dates::holidays_of( 2026 ), 'title' ), true ), 'other years untouched' );
+ok( (bool) NHM_Dates::get( $epf ), 'other dates untouched' );
+list( $saved, $skipped ) = NHM_Dates::save_holidays( $rows, false );
+ok( 0 === $saved && 50 === $skipped, 'add: same date and name skipped' );
+ok( in_array( 2027, NHM_Dates::holiday_years(), true ), 'years with holidays' );
+$ids = array_column( array_slice( NHM_Dates::holidays_of( 2027 ), 0, 3 ), 'id' );
+ok( 3 === NHM_Dates::delete_many( $ids ) && 47 === count( NHM_Dates::holidays_of( 2027 ) ), 'delete selected' );
+ok( 20 === NHM_Dates::default_before( 'deadline' ) && 30 === NHM_Dates::default_before( 'holiday' ) && 60 === NHM_Dates::default_before( 'law' ), 'start showing defaults per type' );
+// Long state lists are shortened on the member side.
+$it = array( 'date' => '2027-10-28', 'end' => '2027-10-28', 'title' => 'Deepavali', 'type' => 'holiday', 'type_label' => 'Public Holiday', 'repeat_text' => '', 'link' => '', 'link_label' => '', 'note' => '', 'states' => $x[44]['states'], 'days' => 300 );
+ok( 'Deepavali' === $x[44]['title'] && 15 === count( $x[44]['states'] ) && false !== strpos( NHM_Dates::row_html( $it ), 'Johor, Kedah, Kelantan +12 more' ), 'many states: first three + "N more"' );
 
 echo "$n dashboard tests, $fails failed\n";
 exit( $fails ? 1 : 0 );

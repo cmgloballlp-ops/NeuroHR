@@ -8,6 +8,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.7.2' => array(
+		'date'  => '13 Dec 2026',
+		'items' => array(
+			'Key HR Dates admin redone in two tabs. Public Holidays: one year at a time by month, tick boxes (and select all per month) with Delete Selected, Delete All <year> Holidays, + Add One. Other Dates: deadlines, laws, events with tick boxes and Delete Selected, past ones folded away, and the dates that come from HR News (Edit News).',
+			'Upload Holiday List: an Excel file (.xlsx), a CSV, or a table pasted from Excel with the columns Date, Holiday, Region. Region can name several states separated by commas; Penang, Kuala Lumpur, Labuan, Putrajaya and "Malaysia (all states)" are understood. A check step shows every row and how its states were read; rows not understood are marked and can be fixed there. Saving replaces that year\'s holidays (default) or adds to them.',
+			'Adding or editing a date opens a panel on the right: What (title with a live preview of {last month}, type), When (Once / Monthly / Yearly / From – To, only the fields needed, days before shown with a default per type), Who (All States / Peninsular / Sabah / Sarawak / Choose…, All Members or a level and above, link with your pages to pick, note).',
+			'Members without a state in their Profile now see every state holiday, with its states named (long lists shortened to three + "N more").',
+		),
+	),
 	'0.7.1' => array(
 		'date'  => '13 Dec 2026',
 		'items' => array(

@@ -231,7 +231,8 @@ class NHM_Dates {
 		}
 		if ( $d['states'] ) {
 			$where = (string) get_user_meta( $user_id, 'nhm_location', true );
-			return '' !== $where && in_array( $where, $d['states'], true );
+			// No state in the Profile: every state date shows, with its states named.
+			return '' === $where || in_array( $where, $d['states'], true );
 		}
 		return true;
 	}
@@ -386,7 +387,14 @@ class NHM_Dates {
 		if ( '' !== $it['repeat_text'] ) {
 			$meta[] = $it['repeat_text'];
 		}
-		$meta[] = $it['states'] ? implode( ', ', $it['states'] ) : ( 'holiday' === $it['type'] ? __( 'All States', 'neurohr-members' ) : '' );
+		$names  = array_map(
+			function ( $st ) {
+				return strtr( $st, array( 'W.P. ' => '', 'Pulau Pinang' => 'Penang' ) );
+			},
+			$it['states']
+		);
+		/* translators: 1: first states, 2: how many more */
+		$meta[] = $names ? ( count( $names ) > 3 ? sprintf( __( '%1$s +%2$d more', 'neurohr-members' ), implode( ', ', array_slice( $names, 0, 3 ) ), count( $names ) - 3 ) : implode( ', ', $names ) ) : ( 'holiday' === $it['type'] ? __( 'All States', 'neurohr-members' ) : '' );
 		$meta   = array_filter( $meta, 'strlen' );
 		$h      = '<li class="nhd-date nhd-date--' . esc_attr( $tone ) . '" data-type="' . esc_attr( $it['type'] ) . '">';
 		$h     .= '<span class="nhd-date__day" aria-hidden="true"><small>' . esc_html( strtoupper( wp_date( 'M', $ts, $utc ) ) ) . '</small><b>' . esc_html( wp_date( 'd', $ts, $utc ) ) . '</b></span>';
@@ -523,7 +531,286 @@ class NHM_Dates {
 			return '';
 		}
 		$url = nhm_account_url();
-		return '<p class="nhd-hint">' . ( $url ? '<a href="' . esc_url( add_query_arg( 'tab', 'profile', $url ) ) . '">' . esc_html__( 'Set your state in your Profile', 'neurohr-members' ) . '</a> ' . esc_html__( 'to see state holidays too.', 'neurohr-members' ) : esc_html__( 'Set your state in your Profile to see state holidays too.', 'neurohr-members' ) ) . '</p>';
+		return '<p class="nhd-hint">' . ( $url ? '<a href="' . esc_url( add_query_arg( 'tab', 'profile', $url ) ) . '">' . esc_html__( 'Set your state in your Profile', 'neurohr-members' ) . '</a> ' . esc_html__( 'to see only the holidays of your state.', 'neurohr-members' ) : esc_html__( 'Set your state in your Profile to see only the holidays of your state.', 'neurohr-members' ) ) . '</p>';
+	}
+
+	/* ---------- States: names people type ---------- */
+
+	/** Peninsular Malaysia: the 11 states and 3 federal territories (Labuan included, as asked). */
+	public static function peninsular() {
+		return array( 'Johor', 'Kedah', 'Kelantan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Perak', 'Perlis', 'Pulau Pinang', 'Selangor', 'Terengganu', 'W.P. Kuala Lumpur', 'W.P. Labuan', 'W.P. Putrajaya' );
+	}
+
+	/**
+	 * "Kedah, Penang, Kuala Lumpur" → [ Kedah, Pulau Pinang, W.P. Kuala Lumpur ]. "Malaysia (all
+	 * states)", "All", "Nationwide" → [] (all states). Returns [ states, words not understood ].
+	 */
+	public static function parse_states( $text ) {
+		$text = trim( (string) $text );
+		if ( '' === $text || preg_match( '/^(malaysia|all|nationwide|national|seluruh malaysia|semua negeri)\b/i', $text ) ) {
+			return array( array(), array() );
+		}
+		$known   = NHM_Fields::locations();
+		$aliases = array(
+			'penang'          => 'Pulau Pinang',
+			'p. pinang'       => 'Pulau Pinang',
+			'pinang'          => 'Pulau Pinang',
+			'malacca'         => 'Melaka',
+			'n. sembilan'     => 'Negeri Sembilan',
+			'n sembilan'      => 'Negeri Sembilan',
+			'ns'              => 'Negeri Sembilan',
+			'kl'              => 'W.P. Kuala Lumpur',
+			'kuala lumpur'    => 'W.P. Kuala Lumpur',
+			'labuan'          => 'W.P. Labuan',
+			'putrajaya'       => 'W.P. Putrajaya',
+			'wp kuala lumpur' => 'W.P. Kuala Lumpur',
+			'wp labuan'       => 'W.P. Labuan',
+			'wp putrajaya'    => 'W.P. Putrajaya',
+		);
+		$out = array();
+		$bad = array();
+		foreach ( preg_split( '/\s*(?:,|;|\/|\||\band\b|&)\s*/i', $text ) as $word ) {
+			$word = trim( $word, " \t\"'." );
+			if ( '' === $word ) {
+				continue;
+			}
+			$key   = strtolower( preg_replace( '/\s+/', ' ', $word ) );
+			$found = '';
+			foreach ( $known as $k ) {
+				if ( strtolower( $k ) === $key || strtolower( str_replace( 'W.P. ', '', $k ) ) === $key ) {
+					$found = $k;
+				}
+			}
+			if ( '' === $found && isset( $aliases[ $key ] ) ) {
+				$found = $aliases[ $key ];
+			}
+			if ( '' === $found && 'peninsular' === $key ) {
+				$out = array_merge( $out, self::peninsular() );
+				continue;
+			}
+			if ( '' === $found ) {
+				$bad[] = $word;
+			} else {
+				$out[] = $found;
+			}
+		}
+		$out = array_values( array_unique( $out ) );
+		// Every state named = all states.
+		$all = array_diff( $known, array( end( $known ) ) ); // Without "Outside Malaysia".
+		if ( ! $bad && ! array_diff( $all, $out ) ) {
+			$out = array();
+		}
+		return array( $out, $bad );
+	}
+
+	/* ---------- Public holiday lists (upload / paste) ---------- */
+
+	/** Rows of a pasted table or a CSV/TSV file: tab-separated when tabs are used, else CSV. */
+	public static function read_text_table( $text ) {
+		$rows  = array();
+		$lines = preg_split( '/\r\n|\r|\n/', (string) $text );
+		$tabs  = false !== strpos( (string) $text, "\t" );
+		foreach ( $lines as $line ) {
+			if ( '' === trim( $line ) ) {
+				continue;
+			}
+			$rows[] = array_map( 'trim', $tabs ? explode( "\t", $line ) : str_getcsv( $line ) );
+		}
+		return $rows;
+	}
+
+	/** Rows of the first sheet of an .xlsx file (dates come back as Y-m-d). */
+	public static function read_xlsx( $file ) {
+		if ( ! class_exists( 'ZipArchive' ) ) {
+			return array();
+		}
+		$zip = new ZipArchive();
+		if ( true !== $zip->open( $file ) ) {
+			return array();
+		}
+		$shared = array();
+		$xml    = $zip->getFromName( 'xl/sharedStrings.xml' );
+		if ( $xml ) {
+			$sx = @simplexml_load_string( $xml ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+			foreach ( $sx ? $sx->si : array() as $si ) {
+				$t = '';
+				if ( isset( $si->t ) ) {
+					$t = (string) $si->t;
+				}
+				foreach ( $si->r as $r ) {
+					$t .= (string) $r->t;
+				}
+				$shared[] = $t;
+			}
+		}
+		$sheet = $zip->getFromName( 'xl/worksheets/sheet1.xml' );
+		$zip->close();
+		$sx = $sheet ? @simplexml_load_string( $sheet ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		if ( ! $sx ) {
+			return array();
+		}
+		$rows = array();
+		foreach ( $sx->sheetData->row as $row ) {
+			$cells = array();
+			foreach ( $row->c as $c ) {
+				$ref = (string) $c['r'];
+				$col = 0;
+				foreach ( str_split( preg_replace( '/\d+/', '', $ref ) ) as $ch ) {
+					$col = $col * 26 + ( ord( $ch ) - 64 );
+				}
+				$type = (string) $c['t'];
+				$v    = isset( $c->v ) ? (string) $c->v : ( isset( $c->is->t ) ? (string) $c->is->t : '' );
+				if ( 's' === $type ) {
+					$v = isset( $shared[ (int) $v ] ) ? $shared[ (int) $v ] : '';
+				} elseif ( '' === $type && is_numeric( $v ) && (float) $v > 20000 && (float) $v < 80000 && $col <= 1 ) {
+					$v = gmdate( 'Y-m-d', (int) round( ( (float) $v - 25569 ) * DAY_IN_SECONDS ) ); // Excel date number.
+				}
+				$cells[ max( 0, $col - 1 ) ] = trim( $v );
+			}
+			if ( $cells ) {
+				ksort( $cells );
+				$line = array();
+				for ( $k = 0; $k <= max( array_keys( $cells ) ); $k++ ) {
+					$line[] = isset( $cells[ $k ] ) ? $cells[ $k ] : '';
+				}
+				$rows[] = $line;
+			}
+		}
+		return $rows;
+	}
+
+	/**
+	 * Holiday rows from a table: Date | Holiday | Region (a heading row is skipped). Each row:
+	 * date, title, states, region (as typed), ok, problem.
+	 */
+	public static function parse_holidays( array $rows ) {
+		$out = array();
+		foreach ( $rows as $cells ) {
+			$cells = array_values( array_map( 'strval', $cells ) );
+			if ( count( array_filter( $cells, 'strlen' ) ) < 2 ) {
+				continue;
+			}
+			$first = strtolower( trim( $cells[0] ) );
+			if ( in_array( $first, array( 'date', 'tarikh', 'day' ), true ) ) {
+				continue; // Heading row.
+			}
+			$date   = self::parse_date( $cells[0] );
+			$title  = isset( $cells[1] ) ? sanitize_text_field( $cells[1] ) : '';
+			$region = isset( $cells[2] ) ? trim( $cells[2] ) : '';
+			list( $states, $bad ) = self::parse_states( $region );
+			$problem = '';
+			if ( '' === $date ) {
+				/* translators: %s: what was typed */
+				$problem = sprintf( __( '"%s" is not a date (use 31/12/2027)', 'neurohr-members' ), $cells[0] );
+			} elseif ( '' === $title ) {
+				$problem = __( 'No holiday name', 'neurohr-members' );
+			} elseif ( $bad ) {
+				/* translators: %s: words */
+				$problem = sprintf( __( '"%s" is not a state', 'neurohr-members' ), implode( '", "', $bad ) );
+			}
+			$out[] = array( 'date' => $date, 'title' => $title, 'states' => $states, 'region' => $region, 'ok' => '' === $problem, 'problem' => $problem );
+		}
+		return $out;
+	}
+
+	/** One-date public holidays (these are what the Public Holidays tab and uploads manage). */
+	public static function is_holiday_entry( array $d ) {
+		return 'holiday' === $d['type'] && 'once' === $d['repeat'];
+	}
+
+	/** Holidays of a year, by date. */
+	public static function holidays_of( $year ) {
+		$out = array();
+		foreach ( self::all() as $d ) {
+			if ( self::is_holiday_entry( $d ) && (int) substr( $d['date'], 0, 4 ) === (int) $year ) {
+				$out[] = $d;
+			}
+		}
+		usort(
+			$out,
+			function ( $a, $b ) {
+				return strcmp( $a['date'] . $a['title'], $b['date'] . $b['title'] );
+			}
+		);
+		return $out;
+	}
+
+	/** Years that have holidays, newest last. */
+	public static function holiday_years() {
+		$years = array();
+		foreach ( self::all() as $d ) {
+			if ( self::is_holiday_entry( $d ) ) {
+				$years[ (int) substr( $d['date'], 0, 4 ) ] = 1;
+			}
+		}
+		ksort( $years );
+		return array_keys( $years );
+	}
+
+	/** Deletes these dates at once; returns how many. */
+	public static function delete_many( array $ids ) {
+		$all = self::all();
+		$n   = 0;
+		foreach ( $ids as $id ) {
+			$id = preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $id ) );
+			if ( isset( $all[ $id ] ) ) {
+				unset( $all[ $id ] );
+				$n++;
+			}
+		}
+		self::store( $all );
+		return $n;
+	}
+
+	/**
+	 * Saves good holiday rows. $replace: the holidays of every year in the list are removed first
+	 * (other years and other dates stay). Add: a row with the same date and name is skipped.
+	 * Returns [ saved, skipped ].
+	 */
+	public static function save_holidays( array $rows, $replace = true ) {
+		$all   = self::all();
+		$years = array();
+		foreach ( $rows as $r ) {
+			if ( $r['ok'] ) {
+				$years[ substr( $r['date'], 0, 4 ) ] = 1;
+			}
+		}
+		if ( $replace ) {
+			foreach ( $all as $id => $d ) {
+				if ( self::is_holiday_entry( $d ) && isset( $years[ substr( $d['date'], 0, 4 ) ] ) ) {
+					unset( $all[ $id ] );
+				}
+			}
+		}
+		$have = array();
+		foreach ( $all as $d ) {
+			$have[ $d['date'] . '|' . strtolower( $d['title'] ) ] = 1;
+		}
+		$saved   = 0;
+		$skipped = 0;
+		foreach ( $rows as $r ) {
+			if ( ! $r['ok'] ) {
+				continue;
+			}
+			$key = $r['date'] . '|' . strtolower( $r['title'] );
+			if ( isset( $have[ $key ] ) ) {
+				$skipped++;
+				continue;
+			}
+			$d                = self::clean( array( 'title' => $r['title'], 'type' => 'holiday', 'repeat' => 'once', 'date' => $r['date'], 'before' => 30, 'states' => $r['states'] ) );
+			$d['id']          = 'd' . substr( md5( uniqid( '', true ) . $key ), 0, 10 );
+			$all[ $d['id'] ]  = $d;
+			$have[ $key ]     = 1;
+			$saved++;
+		}
+		self::store( $all );
+		return array( $saved, $skipped );
+	}
+
+	/** Default "start showing … days before" per type. */
+	public static function default_before( $type ) {
+		$map = array( 'deadline' => 20, 'holiday' => 30, 'law' => 60, 'event' => 14, 'custom' => 14 );
+		return isset( $map[ $type ] ) ? $map[ $type ] : 30;
 	}
 
 	/* ---------- Bulk add ---------- */
@@ -589,7 +876,7 @@ class NHM_Dates {
 		return array( $added, $bad );
 	}
 
-	private static function parse_date( $s ) {
+	public static function parse_date( $s ) {
 		$s = trim( $s );
 		if ( preg_match( '/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $s, $m ) ) {
 			return self::ymd( sprintf( '%04d-%02d-%02d', $m[1], $m[2], $m[3] ) );

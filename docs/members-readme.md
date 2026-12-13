@@ -1,8 +1,17 @@
-# NeuroHR Members — v0.7.1
+# NeuroHR Members — v0.7.2
 
 Replaces MemberPress on neurohr.com.my. It manages levels, personal plans, company accounts with seats, plan end dates and reminders, the login / registration / account pages (as shortcodes on your own pages), and members-only pages.
 It also tells the Knowledge Hub (0.8.1) and Simple Payroll (0.5.0) which level each person has, gives logged-in people one member-area layout on every page, and hides WordPress's own login screens.
 Members pay their invoice online (Stripe: card, FPX, GrabPay), by bank transfer or by DuitNow QR (with a slip you approve). The plan starts when the invoice is paid. Card auto-renew (personal plans) and refunds are in since 0.4.3.
+
+## New in 0.7.2: Key HR Dates admin
+
+- **Two tabs.** *Public Holidays*: one year at a time (‹ 2027 ›), by month, tick boxes + **Delete Selected**, **Delete All 2027 Holidays**, **+ Add One**. *Other Dates*: deadlines, laws, events, tick boxes + Delete Selected; past ones folded under *Past*; dates from HR News listed with *Edit News*.
+- **Upload Holiday List**: Excel (.xlsx), CSV, or paste the table from Excel. Columns **Date** (31/12/2027) · **Holiday** · **Region** (states with commas, or "Malaysia (all states)"). Penang → Pulau Pinang, Kuala Lumpur / Labuan / Putrajaya → W.P. … A **check** step shows every row; rows marked ! can be fixed there. **Replace all <year> holidays** (default: the year is cleared first, other years and dates stay) or **Add to the list** (same date + name skipped).
+- **Add / Edit panel** on the right: *What* (title with a preview of {last month}; type), *When* (Once / Monthly / Yearly / From – To; days before, default Deadline 20, Holiday 30, Law 60, Event 14), *Who* (All States / Peninsular / Sabah / Sarawak / Choose…; All Members or a level and above; link; note).
+- Members **without a state** see every state holiday with its states named; with a state, only theirs and national ones.
+
+**After updating:** Public Holidays → 2027 → *Delete All 2027 Holidays* (removes the rows read wrongly by 0.7.1's "Add Many"), then *Upload Holiday List* with your Excel and *Replace*.
 
 ## New in 0.7.1
 

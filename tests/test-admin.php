@@ -47,8 +47,19 @@ $_GET = array( 'action' => 'new' ); run( 'company new', array( 'NHM_Admin_Compan
 $_GET = array(); run( 'levels', array( 'NHM_Admin_Levels', 'page' ) );
 run( 'history', array( 'NHM_Admin', 'history_page' ) );
 NHM_Dates::save( array( 'title' => 'Pay EPF for {last month} Wages', 'type' => 'deadline', 'repeat' => 'monthly', 'day' => 15, 'from' => '2026-01' ) );
-run( 'key hr dates', array( 'NHM_Admin_Dates', 'page' ) );
-$_GET = array( 'edit' => 'new' ); run( 'key hr dates new', array( 'NHM_Admin_Dates', 'page' ) ); $_GET = array( 'show' => 'past' ); run( 'key hr dates past', array( 'NHM_Admin_Dates', 'page' ) ); $_GET = array();
+NHM_Dates::save_holidays( NHM_Dates::parse_holidays( NHM_Dates::read_text_table( file_get_contents( __DIR__ . '/fixtures/holidays-2027.tsv' ) ) ), true );
+if ( ! function_exists( 'esc_js' ) ) { function esc_js( $t ) { return addslashes( (string) $t ); } }
+if ( ! function_exists( 'get_pages' ) ) { function get_pages( $a = array() ) { return array(); } }
+if ( ! function_exists( 'get_edit_post_link' ) ) { function get_edit_post_link( $id ) { return ''; } }
+$_GET = array( 'year' => 2027 ); run( 'key hr dates: holidays 2027', array( 'NHM_Admin_Dates', 'page' ) );
+$_GET = array( 'tab' => 'other' ); run( 'key hr dates: other dates', array( 'NHM_Admin_Dates', 'page' ) );
+$_GET = array( 'tab' => 'other', 'edit' => 'new' ); run( 'key hr dates: add panel', array( 'NHM_Admin_Dates', 'page' ) );
+$hid = NHM_Dates::holidays_of( 2027 )[0]['id'];
+$_GET = array( 'tab' => 'holidays', 'edit' => $hid ); run( 'key hr dates: edit holiday', array( 'NHM_Admin_Dates', 'page' ) );
+$_GET = array( 'tab' => 'holidays', 'upload' => '1' ); run( 'key hr dates: upload', array( 'NHM_Admin_Dates', 'page' ) );
+set_transient( 'nhm_hol_upload_1', array( 'rows' => NHM_Dates::parse_holidays( NHM_Dates::read_text_table( "01/05/2027\tLabour Day\tMalaysia (all states)\n30/05/2027\tHarvest\tSabah, Labuann" ) ), 'mode' => 'replace', 'name' => '' ), 60 );
+$_GET = array( 'tab' => 'holidays', 'upload' => 'check' ); run( 'key hr dates: check step', array( 'NHM_Admin_Dates', 'page' ) );
+$_GET = array();
 foreach ( array_keys( NHM_Admin_Settings::tabs() ) as $t ) { $_GET = array( 'tab' => $t ); run( "settings $t", array( 'NHM_Admin_Settings', 'page' ) ); }
 $lv = get_option( 'nhm_levels' ); $lv['items'][2]['amount'] = '299.00'; update_option( 'nhm_levels', $lv ); NHM_Levels::flush();
 $iid = NHM_Invoices::for_plan( 2, 3, 'signup' );
