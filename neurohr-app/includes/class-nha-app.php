@@ -317,6 +317,7 @@ class NHA_App {
 		foreach ( $rows as $r ) {
 			$h .= '<a href="' . esc_url( $r[1] ) . '">' . esc_html( $r[0] ) . '<span aria-hidden="true">›</span></a>';
 		}
+		$h .= self::lang_row();
 		if ( NHA_PWA::on() ) {
 			$h .= '<button type="button" class="nhm-install" data-nhm-install hidden>' . esc_html__( 'Install the NeuroHR App', 'neurohr-app' ) . '<span aria-hidden="true">›</span></button>';
 		}
@@ -326,6 +327,28 @@ class NHA_App {
 			$h .= NHA_PWA::ios_sheet();
 		}
 		return $h;
+	}
+
+	/**
+	 * "Content Language  EN ›" — opens a small choice (English / 中文). Saves to My account,
+	 * so phone and computer stay the same. Only with the Knowledge Hub and 2+ languages.
+	 */
+	private static function lang_row() {
+		if ( ! class_exists( 'NH_Lang' ) || ! method_exists( 'NH_Lang', 'set_url' ) || count( NH_Lang::enabled() ) < 2 ) {
+			return '';
+		}
+		$now  = NH_Lang::chosen();
+		$now  = $now ? $now : NH_Lang::preferred();
+		$h    = '<button type="button" class="nha-langrow" data-nha-lang aria-expanded="false" aria-controls="nha-langpick">' . esc_html__( 'Content Language', 'neurohr-app' ) . '<span class="nha-langrow__v"><b>' . esc_html( NH_Lang::short( $now ) ) . '</b><span aria-hidden="true">›</span></span></button>';
+		$h   .= '<div class="nha-langpick" id="nha-langpick" hidden>';
+		$h   .= '<p class="nha-langpick__note">' . esc_html__( 'Articles open in this language when they have it. Menus stay in English.', 'neurohr-app' ) . '</p>';
+		$langs = NH_Lang::enabled();
+		uksort( $langs, function ( $a, $b ) { return ( 'en' === $b ) - ( 'en' === $a ); } ); // English first.
+		foreach ( $langs as $code => $info ) {
+			$on = $code === $now;
+			$h .= '<a class="nha-langpick__opt' . ( $on ? ' is-on' : '' ) . '" href="' . esc_url( NH_Lang::set_url( $code ) ) . '" lang="' . esc_attr( $info['hreflang'] ) . '"' . ( $on ? ' aria-current="true"' : '' ) . '>' . esc_html( $info['name'] ) . '<i aria-hidden="true">' . ( $on ? '✓' : '' ) . '</i></a>';
+		}
+		return $h . '</div>';
 	}
 
 	/* ---------- App home (Dashboard on phones) ---------- */
