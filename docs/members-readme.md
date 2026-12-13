@@ -13,7 +13,7 @@ Members pay their invoice online (Stripe: card, FPX, GrabPay), by bank transfer 
 - **Key HR Dates** for the member (see below), "Next 60 Days" and their state, "See the Full Calendar" when a page has `[nhm_hr_dates]`.
 - **Your Plan**: days left, end date, what the next plan adds and "Upgrade to …" (Renew Now in the last 30 days; company members see their company, no button).
 - **Expert help**: Corporate and above see Expert HR Support (Book a Consultation, Support Center); others see Need Help With an HR Issue? (Speak to a Consultant, HR Services). Buttons without a link are hidden.
-- **Latest for You** with tabs by section (All, HR News, HR Insights, Legal Case Studies, HR Templates…; needs Knowledge Hub 0.16.1), five per tab.
+- **Latest for You** with tabs by section (All, HR News, HR Insights, Legal Case Studies, HR Templates…; needs Knowledge Hub 0.17.1), five per tab.
 - **Continue Reading**: the last articles the member opened and did not finish, with how far they read; the number of Saved items.
 - **HR Tools**: Appearance → Menus, location "Dashboard: HR Tools" (each item's icon and Description). Without a menu: Payroll Calculator, Termination Calculator and All HR Tools (/hr-tools/), when those pages exist.
 

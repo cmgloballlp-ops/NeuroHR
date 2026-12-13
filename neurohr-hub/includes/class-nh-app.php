@@ -250,7 +250,7 @@ class NH_App {
 				$kind  = (string) $key;
 				$kname = $data ? $data['label'] : '';
 			}
-			// kind / kind_label: the section, for the tabs of the Members Dashboard (0.16.1).
+			// kind / kind_label: the section, for the tabs of the Members Dashboard (0.17.1).
 			$out[] = array(
 				'title'      => html_entity_decode( get_the_title( $p ), ENT_QUOTES, 'UTF-8' ),
 				'url'        => get_permalink( $p ),

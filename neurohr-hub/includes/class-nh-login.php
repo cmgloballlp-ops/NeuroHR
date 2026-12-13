@@ -156,6 +156,9 @@ class NH_Login {
 			$query->set( 'post__in', array( 0 ) );
 			return;
 		}
+		if ( 'post' === $query->get( 'post_type' ) ) {
+			return; // The news search: posts only.
+		}
 		$types = get_post_types( array( 'exclude_from_search' => false ) );
 		unset( $types[ NH_Post_Types::CPT ] );
 		$query->set( 'post_type', array_values( $types ) );

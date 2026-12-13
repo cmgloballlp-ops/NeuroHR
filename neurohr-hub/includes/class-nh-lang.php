@@ -12,6 +12,10 @@
  *   (Settings, 中文 out of the box).
  * - A resource with translations shows "Also available in …" and tells search engines
  *   about the other versions (hreflang).
+ * - Since 0.17 news posts (WordPress posts) work the same way, with their own default
+ *   language (Settings → General → Languages, English out of the box). Each post also gets
+ *   a hidden tag lang-en / lang-zh / lang-ms, so a mailing tool can read one feed per
+ *   language (/tag/lang-en/feed/).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,7 +29,7 @@ class NH_Lang {
 	const COOKIE = 'nh_lang';
 	const NONCE  = 'nh_hub_lang_nonce';
 
-	private static $preferred = null;
+	private static $preferred = array();
 	private static $hidden    = array();
 	private static $groups    = null;
 
@@ -35,18 +39,35 @@ class NH_Lang {
 		add_action( 'pre_get_posts', array( __CLASS__, 'one_per_content' ), 20 );
 		add_filter( 'the_posts', array( __CLASS__, 'search_results' ), 10, 2 );
 		add_action( 'wp_head', array( __CLASS__, 'hreflang' ), 2 );
-		add_action( 'save_post_' . NH_Post_Types::CPT, array( __CLASS__, 'flush' ), 30 );
 		add_action( 'deleted_post', array( __CLASS__, 'flush' ) );
+		add_action( 'save_post_post', array( __CLASS__, 'sync_tag' ), 20 );
+		add_action( 'rest_after_insert_post', array( __CLASS__, 'sync_tag_rest' ) );
+		add_filter( 'get_the_terms', array( __CLASS__, 'hide_tags' ), 10, 3 );
+		add_filter( 'get_terms', array( __CLASS__, 'hide_tags_list' ), 10, 3 );
+		foreach ( self::types() as $type ) {
+			add_action( 'save_post_' . $type, array( __CLASS__, 'flush' ), 30 );
+		}
 		if ( is_admin() ) {
-			add_action( 'add_meta_boxes_' . NH_Post_Types::CPT, array( __CLASS__, 'add_meta_box' ) );
-			add_action( 'save_post_' . NH_Post_Types::CPT, array( __CLASS__, 'save' ), 8, 2 );
 			add_action( 'admin_post_nh_hub_new_translation', array( __CLASS__, 'new_translation' ) );
 			add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
-			add_filter( 'manage_' . NH_Post_Types::CPT . '_posts_columns', array( __CLASS__, 'add_column' ), 30 );
-			add_action( 'manage_' . NH_Post_Types::CPT . '_posts_custom_column', array( __CLASS__, 'render_column' ), 10, 2 );
 			add_action( 'restrict_manage_posts', array( __CLASS__, 'list_filter' ), 20, 2 );
 			add_action( 'pre_get_posts', array( __CLASS__, 'admin_filter' ) );
+			foreach ( self::types() as $type ) {
+				add_action( 'add_meta_boxes_' . $type, array( __CLASS__, 'add_meta_box' ) );
+				add_action( 'save_post_' . $type, array( __CLASS__, 'save' ), 8, 2 );
+				add_filter( 'manage_' . $type . '_posts_columns', array( __CLASS__, 'add_column' ), 30 );
+				add_action( 'manage_' . $type . '_posts_custom_column', array( __CLASS__, 'render_column' ), 10, 2 );
+			}
 		}
+	}
+
+	/** Post types with languages: hub resources and news posts. */
+	public static function types() {
+		return array( NH_Post_Types::CPT, 'post' );
+	}
+
+	public static function is_type( $type ) {
+		return in_array( $type, self::types(), true );
 	}
 
 	/* ---------- Languages ---------- */
@@ -87,15 +108,15 @@ class NH_Lang {
 		return isset( $all[ $code ] ) ? $all[ $code ]['short'] : strtoupper( $code );
 	}
 
-	/** Language for new resources (Settings). */
-	public static function default_new() {
-		$code = self::valid( NH_Display::get( 'lang_default_new' ) );
+	/** Language for new resources (Settings); news posts have their own. */
+	public static function default_new( $type = '' ) {
+		$code = self::valid( NH_Display::get( 'post' === $type ? 'lang_news' : 'lang_default_new' ) );
 		return $code && isset( self::enabled()[ $code ] ) ? $code : key( self::enabled() );
 	}
 
-	/** Reader's language when nothing else is known (Settings). */
-	public static function default_view() {
-		$code = self::valid( NH_Display::get( 'lang_default_view' ) );
+	/** Reader's language when nothing else is known (Settings); news posts have their own. */
+	public static function default_view( $type = '' ) {
+		$code = self::valid( NH_Display::get( 'post' === $type ? 'lang_news' : 'lang_default_view' ) );
 		return $code && isset( self::enabled()[ $code ] ) ? $code : key( self::enabled() );
 	}
 
@@ -130,7 +151,7 @@ class NH_Lang {
 				 FROM {$wpdb->posts} p
 				 INNER JOIN {$wpdb->postmeta} g ON g.post_id = p.ID AND g.meta_key = %s
 				 LEFT JOIN {$wpdb->postmeta} l ON l.post_id = p.ID AND l.meta_key = %s
-				 WHERE p.post_type = %s AND p.post_status = 'publish'",
+				 WHERE p.post_type IN ( %s, 'post' ) AND p.post_status = 'publish'",
 				self::GROUP,
 				self::META,
 				NH_Post_Types::CPT
@@ -185,9 +206,11 @@ class NH_Lang {
 		}
 	}
 
-	public static function preferred() {
-		if ( null !== self::$preferred ) {
-			return self::$preferred;
+	/** Reader's language; $type 'post' uses the news default when the reader chose nothing. */
+	public static function preferred( $type = '' ) {
+		$type = 'post' === $type ? 'post' : '';
+		if ( isset( self::$preferred[ $type ] ) ) {
+			return self::$preferred[ $type ];
 		}
 		$enabled = self::enabled();
 		$code    = '';
@@ -203,9 +226,9 @@ class NH_Lang {
 			$code   = self::valid( substr( $member, 0, 2 ) );
 		}
 		if ( ! $code || ! isset( $enabled[ $code ] ) ) {
-			$code = self::default_view();
+			$code = self::default_view( $type );
 		}
-		self::$preferred = $code;
+		self::$preferred[ $type ] = $code;
 		return $code;
 	}
 
@@ -214,18 +237,19 @@ class NH_Lang {
 	 * language cookie (matters for visitors on public pages; members are not cached).
 	 */
 	public static function vary_header() {
-		if ( count( self::enabled() ) > 1 && ! headers_sent() ) {
+		if ( count( self::enabled() ) > 1 && ! headers_sent() && ! is_admin() ) {
 			header( 'X-LiteSpeed-Vary: cookie=' . self::COOKIE, false );
 		}
 	}
 
 	/** Which version to show for each group, given a language: IDs to leave out of lists. */
-	public static function hidden_ids( $lang = null ) {
-		$lang = $lang ? $lang : self::preferred();
-		if ( isset( self::$hidden[ $lang ] ) ) {
-			return self::$hidden[ $lang ];
+	public static function hidden_ids( $lang = null, $type = '' ) {
+		$lang = $lang ? $lang : self::preferred( $type );
+		$key  = $lang . '|' . $type;
+		if ( isset( self::$hidden[ $key ] ) ) {
+			return self::$hidden[ $key ];
 		}
-		$order  = array_unique( array_merge( array( $lang, self::default_view() ), array_keys( self::all() ) ) );
+		$order  = array_unique( array_merge( array( $lang, self::default_view( $type ) ), array_keys( self::all() ) ) );
 		$hidden = array();
 		foreach ( self::groups() as $members ) {
 			$show = 0;
@@ -242,7 +266,7 @@ class NH_Lang {
 				}
 			}
 		}
-		self::$hidden[ $lang ] = $hidden;
+		self::$hidden[ $key ] = $hidden;
 		return $hidden;
 	}
 
@@ -255,10 +279,12 @@ class NH_Lang {
 			return;
 		}
 		$type = $query->get( 'post_type' );
-		if ( NH_Post_Types::CPT !== $type && ! ( is_array( $type ) && in_array( NH_Post_Types::CPT, $type, true ) ) ) {
+		$news = self::is_news_query( $query );
+		if ( ! $news && NH_Post_Types::CPT !== $type && ! ( is_array( $type ) && in_array( NH_Post_Types::CPT, $type, true ) ) ) {
 			return;
 		}
-		if ( $query->get( 'p' ) || $query->get( 'name' ) || $query->get( NH_Post_Types::CPT ) || $query->get( 'post__in' ) || $query->is_singular() ) {
+		$page = ( $query->get( 'pagename' ) || $query->get( 'page_id' ) ) && ! $query->is_home(); // The posts page is a list.
+		if ( $page || $query->get( 'p' ) || $query->get( 'name' ) || $query->get( 'attachment' ) || $query->get( NH_Post_Types::CPT ) || $query->get( 'post__in' ) || $query->is_singular() ) {
 			return;
 		}
 		if ( wp_doing_ajax() && isset( $_REQUEST['action'] ) && 0 !== strpos( sanitize_key( wp_unslash( $_REQUEST['action'] ) ), 'nh_hub_live' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
@@ -270,16 +296,32 @@ class NH_Lang {
 			$query->set( 'nh_lang_map', true );
 			return;
 		}
-		$hidden = self::hidden_ids();
+		$hidden = self::hidden_ids( null, $news ? 'post' : '' );
 		if ( $hidden ) {
 			$query->set( 'post__not_in', array_unique( array_merge( (array) $query->get( 'post__not_in' ), $hidden ) ) );
 		}
 	}
 
+	/** A query for news posts only: post_type "post", or none given (WordPress then lists posts). */
+	private static function is_news_query( $query ) {
+		$type = $query->get( 'post_type' );
+		if ( is_array( $type ) ) {
+			$type = 1 === count( $type ) ? reset( $type ) : 'many';
+		}
+		if ( 'post' === $type ) {
+			return true;
+		}
+		if ( '' !== (string) $type || $query->is_tax() || $query->is_post_type_archive() ) {
+			return false;
+		}
+		return true;
+	}
+
 	/** The version of a content to show to this reader. */
 	public static function shown_id( $post_id ) {
 		$versions = self::versions( $post_id );
-		foreach ( array_unique( array_merge( array( self::preferred(), self::default_view() ), array_keys( self::all() ) ) ) as $code ) {
+		$type     = 'post' === get_post_type( $post_id ) ? 'post' : '';
+		foreach ( array_unique( array_merge( array( self::preferred( $type ), self::default_view( $type ) ), array_keys( self::all() ) ) ) as $code ) {
 			if ( isset( $versions[ $code ] ) ) {
 				return (int) $versions[ $code ];
 			}
@@ -293,7 +335,7 @@ class NH_Lang {
 			return $posts;
 		}
 		$fields = $query->get( 'fields' );
-		$hidden = array_flip( self::hidden_ids() );
+		$hidden = array_flip( self::hidden_ids( null, self::is_news_query( $query ) ? 'post' : '' ) );
 		$out    = array();
 		$seen   = array();
 		foreach ( $posts as $p ) {
@@ -310,6 +352,7 @@ class NH_Lang {
 
 	public static function flush() {
 		delete_transient( 'nh_lang_groups' );
+		delete_transient( 'nh_lang_news' );
 		self::$groups = null;
 		self::$hidden = array();
 	}
@@ -334,7 +377,7 @@ class NH_Lang {
 			return '';
 		}
 		$versions = self::versions( $post );
-		if ( count( $versions ) < 2 && self::of_post( $post ) === self::preferred() ) {
+		if ( count( $versions ) < 2 && self::of_post( $post ) === self::preferred( get_post_type( $post ) ) ) {
 			return '';
 		}
 		$labels = array_map( array( __CLASS__, 'short' ), array_keys( $versions ) );
@@ -391,13 +434,33 @@ class NH_Lang {
 		return $langs;
 	}
 
+	/** Languages that have news posts (cached). */
+	public static function news_languages() {
+		$langs = get_transient( 'nh_lang_news' );
+		if ( ! is_array( $langs ) ) {
+			global $wpdb;
+			$rows  = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- cached.
+				$wpdb->prepare(
+					"SELECT DISTINCT COALESCE( m.meta_value, 'en' ) FROM {$wpdb->posts} p
+					 LEFT JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = %s
+					 WHERE p.post_type = 'post' AND p.post_status = 'publish'",
+					self::META
+				)
+			);
+			$langs = array_values( array_filter( array_map( array( __CLASS__, 'valid' ), (array) $rows ) ) );
+			set_transient( 'nh_lang_news', $langs, DAY_IN_SECONDS );
+		}
+		return $langs;
+	}
+
 	/** "Language: 中文 | English" on section pages — only where the section has 2+ languages. */
 	public static function switcher( $section ) {
-		$langs = array_intersect( array_keys( self::enabled() ), self::section_languages( $section ) );
+		$news  = 'news' === $section;
+		$langs = array_intersect( array_keys( self::enabled() ), $news ? self::news_languages() : self::section_languages( $section ) );
 		if ( count( $langs ) < 2 ) {
 			return '';
 		}
-		$current = self::preferred();
+		$current = self::preferred( $news ? 'post' : '' );
 		$html    = '<nav class="nh-langswitch" aria-label="' . esc_attr__( 'Language', 'neurohr-hub' ) . '"><span class="nh-langswitch__label">' . esc_html__( 'Language', 'neurohr-hub' ) . '</span>';
 		foreach ( $langs as $code ) {
 			$html .= '<a class="nh-langswitch__item' . ( $code === $current ? ' is-active' : '' ) . '" href="' . esc_url( self::switch_url( $code ) ) . '"' . ( $code === $current ? ' aria-current="true"' : '' ) . '>' . esc_html( self::name( $code ) ) . '</a>';
@@ -407,7 +470,7 @@ class NH_Lang {
 
 	/** <link rel="alternate" hreflang> for resources with translations. */
 	public static function hreflang() {
-		if ( ! is_singular( NH_Post_Types::CPT ) ) {
+		if ( ! is_singular( self::types() ) ) {
 			return;
 		}
 		$versions = self::versions( get_queried_object_id() );
@@ -421,18 +484,19 @@ class NH_Lang {
 
 	/* ---------- Editor ---------- */
 
-	public static function add_meta_box() {
-		add_meta_box( 'nh_lang', __( 'Language & translations', 'neurohr-hub' ), array( __CLASS__, 'render_meta_box' ), NH_Post_Types::CPT, 'side', 'high' );
+	public static function add_meta_box( $post ) {
+		add_meta_box( 'nh_lang', __( 'Language & translations', 'neurohr-hub' ), array( __CLASS__, 'render_meta_box' ), $post->post_type, 'side', 'high' );
 	}
 
 	public static function render_meta_box( $post ) {
 		wp_nonce_field( 'nh_hub_save_lang', self::NONCE );
 		$is_new  = 'auto-draft' === $post->post_status && ! get_post_meta( $post->ID, self::META, true );
-		$current = $is_new ? self::default_new() : self::of_post( $post );
+		$current = $is_new ? self::default_new( $post->post_type ) : self::of_post( $post );
 		$group   = self::group_of( $post );
+		$is_news = 'post' === $post->post_type;
 		$members = get_posts(
 			array(
-				'post_type'      => NH_Post_Types::CPT,
+				'post_type'      => $post->post_type,
 				'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
 				'posts_per_page' => 10,
 				'post__not_in'   => array( $post->ID ),
@@ -442,7 +506,7 @@ class NH_Lang {
 			)
 		);
 		?>
-		<p><label for="nh-lang"><strong><?php esc_html_e( 'Language of this resource', 'neurohr-hub' ); ?></strong></label><br>
+		<p><label for="nh-lang"><strong><?php echo esc_html( $is_news ? __( 'Language of this post', 'neurohr-hub' ) : __( 'Language of this resource', 'neurohr-hub' ) ); ?></strong></label><br>
 			<select id="nh-lang" name="nh_lang">
 				<?php foreach ( self::enabled() as $code => $info ) : ?>
 					<option value="<?php echo esc_attr( $code ); ?>" <?php selected( $current, $code ); ?>><?php echo esc_html( $info['name'] ); ?></option>
@@ -457,7 +521,7 @@ class NH_Lang {
 						<?php echo 'publish' !== $m->post_status ? '<span class="description">(' . esc_html( $m->post_status ) . ')</span>' : ''; ?></li>
 				<?php endforeach; ?>
 			</ul>
-			<p><label><input type="checkbox" name="nh_tr_unlink" value="1"> <?php esc_html_e( 'Unlink this resource from its translations', 'neurohr-hub' ); ?></label></p>
+			<p><label><input type="checkbox" name="nh_tr_unlink" value="1"> <?php echo esc_html( $is_news ? __( 'Unlink this post from its translations', 'neurohr-hub' ) : __( 'Unlink this resource from its translations', 'neurohr-hub' ) ); ?></label></p>
 		<?php else : ?>
 			<p><label for="nh-tr-of"><?php esc_html_e( 'This is a translation of (search a title):', 'neurohr-hub' ); ?></label>
 				<input type="search" id="nh-tr-search" class="widefat" autocomplete="off" placeholder="<?php esc_attr_e( 'Type 2+ letters…', 'neurohr-hub' ); ?>">
@@ -483,7 +547,7 @@ class NH_Lang {
 					<?php endif; ?>
 				<?php endforeach; ?>
 			</p>
-			<p class="description"><?php esc_html_e( 'Creates a draft copy (same type, topics, tags, level and picture) linked as a translation, for you to translate.', 'neurohr-hub' ); ?></p>
+			<p class="description"><?php echo esc_html( $is_news ? __( 'Creates a draft copy (same categories, tags, picture and news details) linked as a translation, for you to translate.', 'neurohr-hub' ) : __( 'Creates a draft copy (same type, topics, tags, level and picture) linked as a translation, for you to translate.', 'neurohr-hub' ) ); ?></p>
 		<?php endif; ?>
 
 		<?php if ( ! $members ) : ?>
@@ -497,7 +561,7 @@ class NH_Lang {
 				var term = input.value.trim();
 				if ( term.length < 2 ) { list.innerHTML = ''; return; }
 				timer = setTimeout( function () {
-					fetch( ajaxurl + '?action=nh_hub_search&nonce=' + encodeURIComponent( nonce ) + '&exclude=<?php echo (int) $post->ID; ?>&q=' + encodeURIComponent( term ), { credentials: 'same-origin' } )
+					fetch( ajaxurl + '?action=nh_hub_search&nonce=' + encodeURIComponent( nonce ) + '&pt=<?php echo esc_js( $post->post_type ); ?>&exclude=<?php echo (int) $post->ID; ?>&q=' + encodeURIComponent( term ), { credentials: 'same-origin' } )
 						.then( function ( r ) { return r.json(); } ).then( function ( res ) {
 							list.innerHTML = '';
 							( res.data || [] ).forEach( function ( item ) {
@@ -535,13 +599,16 @@ class NH_Lang {
 			delete_post_meta( $post_id, self::GROUP );
 		}
 		$of = isset( $_POST['nh_tr_of'] ) ? absint( $_POST['nh_tr_of'] ) : 0;
-		if ( $of && $of !== (int) $post_id && NH_Post_Types::CPT === get_post_type( $of ) ) {
+		if ( $of && $of !== (int) $post_id && get_post_type( $post_id ) === get_post_type( $of ) ) {
 			$error = self::link( $post_id, $of );
 			if ( $error ) {
 				set_transient( 'nh_lang_error_' . get_current_user_id(), $error, 120 );
 			}
 		}
 		self::flush();
+		if ( 'post' === $post->post_type ) {
+			self::sync_tag( $post_id );
+		}
 	}
 
 	/** Put $post_id in $other's translation group. Returns an error message or ''. */
@@ -550,7 +617,7 @@ class NH_Lang {
 		$lang  = self::of_post( $post_id );
 		$taken = get_posts(
 			array(
-				'post_type'      => NH_Post_Types::CPT,
+				'post_type'      => get_post_type( $other ),
 				'post_status'    => 'any',
 				'posts_per_page' => 20,
 				'fields'         => 'ids',
@@ -563,7 +630,7 @@ class NH_Lang {
 		foreach ( array_unique( $taken ) as $id ) {
 			if ( (int) $id !== (int) $post_id && self::of_post( $id ) === $lang ) {
 				/* translators: 1: language, 2: title */
-				return sprintf( __( 'Not linked: "%2$s" already has a %1$s version. Change this resource\'s language first.', 'neurohr-hub' ), self::name( $lang ), get_the_title( $other ) );
+				return sprintf( __( 'Not linked: "%2$s" already has a %1$s version. Change the language of this one first.', 'neurohr-hub' ), self::name( $lang ), get_the_title( $other ) );
 			}
 		}
 		update_post_meta( $other, self::GROUP, $group );
@@ -586,7 +653,7 @@ class NH_Lang {
 		$lang   = isset( $_GET['lang'] ) ? self::valid( wp_unslash( $_GET['lang'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		check_admin_referer( 'nh_hub_new_translation_' . $source );
 		$post = get_post( $source );
-		if ( ! $post || NH_Post_Types::CPT !== $post->post_type || ! $lang || ! current_user_can( 'edit_post', $source ) ) {
+		if ( ! $post || ! self::is_type( $post->post_type ) || ! $lang || ! current_user_can( 'edit_post', $source ) ) {
 			wp_die( esc_html__( 'Cannot create this translation.', 'neurohr-hub' ) );
 		}
 		if ( isset( self::versions( $source )[ $lang ] ) ) {
@@ -595,7 +662,7 @@ class NH_Lang {
 		}
 		$new = wp_insert_post(
 			array(
-				'post_type'    => NH_Post_Types::CPT,
+				'post_type'    => $post->post_type,
 				'post_status'  => 'draft',
 				'post_title'   => $post->post_title,
 				'post_content' => $post->post_content,
@@ -608,13 +675,24 @@ class NH_Lang {
 		if ( is_wp_error( $new ) ) {
 			wp_die( esc_html( $new->get_error_message() ) );
 		}
-		foreach ( NH_Post_Types::taxonomies() as $tax ) {
-			$terms = wp_get_object_terms( $source, $tax, array( 'fields' => 'ids' ) );
+		$is_news = 'post' === $post->post_type;
+		foreach ( $is_news ? get_object_taxonomies( 'post' ) : NH_Post_Types::taxonomies() as $tax ) {
+			if ( 'post_format' === $tax ) {
+				continue;
+			}
+			$terms = wp_get_object_terms( $source, $tax );
 			if ( $terms && ! is_wp_error( $terms ) ) {
-				wp_set_object_terms( $new, array_map( 'intval', $terms ), $tax );
+				$keep = array();
+				foreach ( $terms as $term ) {
+					if ( 'post_tag' !== $tax || 0 !== strpos( $term->slug, 'lang-' ) ) {
+						$keep[] = (int) $term->term_id;
+					}
+				}
+				wp_set_object_terms( $new, $keep, $tax );
 			}
 		}
-		foreach ( array( NH_Access::META, '_thumbnail_id', NH_Faq::GROUP_META, NH_Faq::IDS_META, NH_Related::META ) as $key ) {
+		$keys = $is_news ? array_merge( array( '_thumbnail_id', NH_Related::META ), NH_News::meta_keys() ) : array( NH_Access::META, '_thumbnail_id', NH_Faq::GROUP_META, NH_Faq::IDS_META, NH_Related::META );
+		foreach ( $keys as $key ) {
 			$value = get_post_meta( $source, $key, true );
 			if ( '' !== $value && null !== $value ) {
 				update_post_meta( $new, $key, $value );
@@ -622,6 +700,9 @@ class NH_Lang {
 		}
 		update_post_meta( $new, self::META, $lang );
 		self::link( $new, $source );
+		if ( $is_news ) {
+			self::sync_tag( $new );
+		}
 		wp_safe_redirect( get_edit_post_link( $new, 'raw' ) );
 		exit;
 	}
@@ -642,7 +723,7 @@ class NH_Lang {
 		echo esc_html( self::short( self::of_post( $post_id ) ) );
 		$group = (int) get_post_meta( $post_id, self::GROUP, true );
 		if ( $group ) {
-			$others = get_posts( array( 'post_type' => NH_Post_Types::CPT, 'post_status' => 'any', 'fields' => 'ids', 'posts_per_page' => 5, 'post__not_in' => array( $post_id ), 'meta_key' => self::GROUP, 'meta_value' => (string) $group, 'nh_all_langs' => true ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+			$others = get_posts( array( 'post_type' => get_post_type( $post_id ), 'post_status' => 'any', 'fields' => 'ids', 'posts_per_page' => 5, 'post__not_in' => array( $post_id ), 'meta_key' => self::GROUP, 'meta_value' => (string) $group, 'nh_all_langs' => true ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
 			foreach ( $others as $o ) {
 				echo ' <a href="' . esc_url( get_edit_post_link( $o ) ) . '" title="' . esc_attr( get_the_title( $o ) ) . '">↔ ' . esc_html( self::short( self::of_post( $o ) ) ) . '</a>';
 			}
@@ -650,7 +731,7 @@ class NH_Lang {
 	}
 
 	public static function list_filter( $post_type, $which = 'top' ) {
-		if ( NH_Post_Types::CPT !== $post_type || 'top' !== $which || count( self::enabled() ) < 2 ) {
+		if ( ! self::is_type( $post_type ) || 'top' !== $which || count( self::enabled() ) < 2 ) {
 			return;
 		}
 		$current = isset( $_GET['nh_lang_f'] ) ? self::valid( wp_unslash( $_GET['nh_lang_f'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
@@ -662,7 +743,7 @@ class NH_Lang {
 	}
 
 	public static function admin_filter( $query ) {
-		if ( ! is_admin() || ! $query->is_main_query() || NH_Post_Types::CPT !== $query->get( 'post_type' ) || empty( $_GET['nh_lang_f'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! is_admin() || ! $query->is_main_query() || ! self::is_type( $query->get( 'post_type' ) ) || empty( $_GET['nh_lang_f'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;
 		}
 		$code = self::valid( wp_unslash( $_GET['nh_lang_f'] ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
@@ -671,5 +752,99 @@ class NH_Lang {
 			$meta[] = array( 'key' => self::META, 'value' => $code );
 			$query->set( 'meta_query', $meta );
 		}
+	}
+
+	/* ---------- Language tags of news posts (for one feed per language) ---------- */
+
+	/** lang-en / lang-zh / lang-ms on a news post: exactly one, matching its language. */
+	public static function sync_tag( $post_id ) {
+		if ( 'post' !== get_post_type( $post_id ) || wp_is_post_revision( $post_id ) ) {
+			return;
+		}
+		$want  = 'lang-' . self::of_post( $post_id );
+		$terms = wp_get_object_terms( $post_id, 'post_tag' );
+		if ( is_wp_error( $terms ) ) {
+			return;
+		}
+		$keep = array();
+		$has  = false;
+		$bad  = false;
+		foreach ( $terms as $term ) {
+			if ( 0 === strpos( $term->slug, 'lang-' ) ) {
+				if ( $term->slug === $want ) {
+					$has = true;
+				} else {
+					$bad = true;
+					continue;
+				}
+			}
+			$keep[] = (int) $term->term_id;
+		}
+		if ( $has && ! $bad ) {
+			return;
+		}
+		if ( ! $has ) {
+			$tag = get_term_by( 'slug', $want, 'post_tag' );
+			if ( ! $tag ) {
+				$made = wp_insert_term( $want, 'post_tag', array( 'slug' => $want ) );
+				$tag  = is_wp_error( $made ) ? null : get_term( $made['term_id'], 'post_tag' );
+			}
+			if ( $tag ) {
+				$keep[] = (int) $tag->term_id;
+			}
+		}
+		wp_set_object_terms( $post_id, $keep, 'post_tag' );
+	}
+
+	/** The block editor saves tags after save_post: check again afterwards. */
+	public static function sync_tag_rest( $post ) {
+		self::sync_tag( $post->ID );
+	}
+
+	/** Every news post gets its tag (upgrade to 0.15). */
+	public static function sync_all_tags() {
+		$ids = get_posts( array( 'post_type' => 'post', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids', 'nh_all_langs' => true, 'suppress_filters' => true ) );
+		foreach ( $ids as $id ) {
+			self::sync_tag( $id );
+		}
+	}
+
+	private static function hide_on_this_request() {
+		return ! is_admin() && ! is_feed() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST );
+	}
+
+	/** Readers never see the lang-… tags (the theme's tag list, the news page). */
+	public static function hide_tags( $terms, $post_id, $taxonomy ) {
+		if ( 'post_tag' !== $taxonomy || ! is_array( $terms ) || ! self::hide_on_this_request() ) {
+			return $terms;
+		}
+		return array_values(
+			array_filter(
+				$terms,
+				function ( $t ) {
+					return ! ( $t instanceof WP_Term && 0 === strpos( $t->slug, 'lang-' ) );
+				}
+			)
+		);
+	}
+
+	/** …nor in tag clouds and tag lists (lookups by name, slug or post are left alone). */
+	public static function hide_tags_list( $terms, $taxonomies, $args = array() ) {
+		if ( ! is_array( $terms ) || ! in_array( 'post_tag', (array) $taxonomies, true ) || ! self::hide_on_this_request() ) {
+			return $terms;
+		}
+		foreach ( array( 'object_ids', 'slug', 'name', 'include', 'term_taxonomy_id' ) as $key ) {
+			if ( ! empty( $args[ $key ] ) ) {
+				return $terms;
+			}
+		}
+		return array_values(
+			array_filter(
+				$terms,
+				function ( $t ) {
+					return ! ( $t instanceof WP_Term && 'post_tag' === $t->taxonomy && 0 === strpos( $t->slug, 'lang-' ) );
+				}
+			)
+		);
 	}
 }

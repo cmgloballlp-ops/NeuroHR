@@ -9,10 +9,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
-	'0.16.1' => array(
+	'0.17.1' => array(
 		'date'    => '2026-12-13',
 		'changes' => array(
 			'The latest items given to NeuroHR Members also say which section they are from (HR News, HR Insights, Legal Case Studies, HR Templates…), for the tabs of the new member Dashboard (Members 0.7).',
+		),
+	),
+	'0.17.0' => array(
+		'date'    => '2026-12-12',
+		'changes' => array(
+			'News home and news lists in a news design: the latest story large (without a picture it shows the effective date), the rest as cards, category chips instead of category cards, search with results while typing, Key Dates and an email box. Category descriptions show on their category page.',
+			'A news post keeps the 0.16 article page (In This Guide, template card, Save / Share, newer update, related guides, free-account invitation) and adds a status chip (Coming into force / In force / Event), the excerpt as a lead, Effective / Who is affected / Source, "What Employers Need To Do", Official Documents and the email box.',
+			'Editor → "News details" box on posts for these fields; every field is optional. "Coming into force" turns into "In force" by itself after the effective date.',
+			'News posts have languages like hub resources: "Language & translations" box with "+ Create 中文 version" (copies categories, tags, picture, related guides and news details), each story listed once in the reader\'s language, a Language switch on the news page and "Also available in" on the post. News default: Settings → General → Languages (English).',
+			'Every news post gets a hidden tag lang-en / lang-zh, so Mailchimp can read one RSS feed per language (/tag/lang-en/feed/). Existing posts are tagged English on update.',
+			'Settings → Look → Email updates (Mailchimp): paste the embedded form code; the box takes the hub design, preselects the reader\'s language and subscribes without leaving the page.',
 		),
 	),
 	'0.16.0' => array(

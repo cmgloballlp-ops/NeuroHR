@@ -126,6 +126,9 @@ class NH_Upgrade {
 			self::to_0100();
 			self::index_refs();
 		}
+		if ( '' === $from || version_compare( $from, '0.17.0', '<' ) ) {
+			NH_Lang::sync_all_tags(); // News posts: lang-en / lang-zh tags for one feed per language.
+		}
 		// Every install: the protected folder for template files.
 		NH_Media::ensure_dir();
 	}
