@@ -21,6 +21,8 @@ class NHA_Settings {
 			'feedback'  => 1,          // Progress bar and grey placeholders the moment a link is tapped.
 			'prefetch'  => 1,          // Load a page when the finger touches its link (Chrome / Android).
 			'ahead'     => 1,          // Also load the bottom-bar pages in the background after a page has opened.
+			'more_notify' => 0,        // "Notifications" in the More sheet (off until app notifications exist).
+			'haptic'    => 1,          // Short buzz when a bottom-bar tab is tapped (Android).
 			'pwa_on'    => 1,
 			'pwa_name'  => 'NeuroHR',
 			'pwa_short' => 'NeuroHR',

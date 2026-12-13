@@ -228,6 +228,21 @@
 .nhm-profile .nhm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 600px) { .nhm-profile .nhm-grid { grid-template-columns: minmax(0, 1fr); } }
 
+/* Phones: the profile photo is a compact row at the top of the Profile card, above the form. */
+@media (max-width: 768px) {
+	.nhm-profile__grid { flex-direction: column; gap: 0; }
+	.nhm-profile__main { flex: none; }
+	.nhm-profile .nhm-photo { order: -1; flex: none; max-width: none; width: 100%; box-sizing: border-box; align-self: stretch; display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: "img title" "img text" "img form" "img remove" "msg msg"; column-gap: 14px; row-gap: 2px; align-items: center; text-align: left; background: none; border-radius: 0; padding: 0 0 16px; margin: 0 0 18px; border-bottom: 1px solid #f0ebe5; }
+	.nhm-profile .nhm-photo__img { grid-area: img; align-self: start; }
+	.nhm-profile .nhm-photo__img img { width: 64px; height: 64px; box-shadow: none; }
+	.nhm-profile .nhm-photo__title { grid-area: title; font-size: 15px; }
+	.nhm-profile .nhm-photo > .nhm-muted { grid-area: text; font-size: 12.5px; line-height: 1.4; }
+	.nhm-profile .nhm-photo > :is(.nhm-alert, .nhm-messages, .nhm-notice) { grid-area: msg; margin-top: 10px; }
+	.nhm-profile .nhm-photo__form { grid-area: form; justify-content: flex-start; margin-top: 6px; }
+	.nhm-profile .nhm-photo > .nhm-inline { grid-area: remove; }
+	.nhm-profile .nhm-photo .nhm-btn--small { padding: 6px 14px; font-size: 13px; min-height: 0; }
+}
+
 /* Billing forms: three fields a row, labels on one line where possible, boxes lined up. */
 .nhm-account .nhm-billing .nhm-grid, .nhm-account .nhm-company-billing .nhm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 18px; }
 .nhm-account .nhm-grid { align-items: start; }

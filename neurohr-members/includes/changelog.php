@@ -8,6 +8,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.6.1' => array(
+		'date'  => '13 Dec 2026',
+		'items' => array(
+			'Appearance → Menus: the icon drop-down is now called "Icon (sidebar and phone app)" and shows a preview of the icon. New icons: Tools, Lock, Gift, Company, Shield, Heart, Arrow. (The Customizer does not show this field; use Appearance → Menus.)',
+			'My Account → Profile on phones: the photo is a compact row at the top of the card (small photo, Upload Photo beside it) instead of a large panel under Save Changes. Computers keep two columns.',
+		),
+	),
 	'0.6.0' => array(
 		'date'  => '27 Nov 2026',
 		'items' => array(

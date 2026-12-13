@@ -34,6 +34,7 @@ class NHM_Visibility {
 		add_action( 'wp_update_nav_menu_item', array( __CLASS__, 'menu_save' ), 10, 2 );
 		add_filter( 'wp_nav_menu_objects', array( __CLASS__, 'filter_items' ), 20 );
 		add_action( 'admin_head-nav-menus.php', array( __CLASS__, 'menu_meta_box' ) );
+		add_action( 'admin_footer-nav-menus.php', array( __CLASS__, 'icon_previews' ) );
 		add_action( 'nhm_level_deleted', array( __CLASS__, 'level_deleted' ), 10, 2 );
 		add_filter( 'wp_setup_nav_menu_item', array( __CLASS__, 'label_specials' ) );
 
@@ -100,15 +101,22 @@ class NHM_Visibility {
 			'user'      => __( 'Person', 'neurohr-members' ),
 			'briefcase' => __( 'Briefcase / Services', 'neurohr-members' ),
 			'calc'      => __( 'Calculator / Payroll', 'neurohr-members' ),
+			'tools'     => __( 'Tools', 'neurohr-members' ),
 			'chart'     => __( 'Chart', 'neurohr-members' ),
 			'scale'     => __( 'Scale / Legal', 'neurohr-members' ),
 			'receipt'   => __( 'Invoice', 'neurohr-members' ),
 			'star'      => __( 'Star / Upgrade', 'neurohr-members' ),
 			'mail'      => __( 'Mail', 'neurohr-members' ),
 			'chat'      => __( 'Chat / Support', 'neurohr-members' ),
-			'help'      => __( 'Help', 'neurohr-members' ),
+			'help'      => __( 'Help / FAQ', 'neurohr-members' ),
 			'bookmark'  => __( 'Bookmark / Saved', 'neurohr-members' ),
 			'bell'      => __( 'Bell / Notifications', 'neurohr-members' ),
+			'lock'      => __( 'Lock / Members only', 'neurohr-members' ),
+			'gift'      => __( 'Gift / Offer', 'neurohr-members' ),
+			'building'  => __( 'Company', 'neurohr-members' ),
+			'shield'    => __( 'Shield / Compliance', 'neurohr-members' ),
+			'heart'     => __( 'Heart / Wellbeing', 'neurohr-members' ),
+			'arrow'     => __( 'Arrow', 'neurohr-members' ),
 			'settings'  => __( 'Settings', 'neurohr-members' ),
 			'logout'    => __( 'Log Out', 'neurohr-members' ),
 		);
@@ -140,11 +148,13 @@ class NHM_Visibility {
 			echo '<label style="display:inline-block;margin-right:10px"><input type="checkbox" name="nhm_vis_levels[' . $id . '][]" value="' . (int) $l['id'] . '"' . checked( in_array( (int) $l['id'], $levels, true ), true, false ) . '> ' . esc_html( $l['name'] ) . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 		echo '</p>';
-		echo '<p style="margin:8px 0 0"><label>' . esc_html__( 'Icon in the member-area sidebar', 'neurohr-members' ) . '<br><select name="nhm_icon[' . $id . ']" class="widefat">'; // phpcs:ignore WordPress.Security.EscapeOutput
+		echo '<p style="margin:8px 0 0"><label for="nhm-icon-' . $id . '">' . esc_html__( 'Icon (sidebar and phone app)', 'neurohr-members' ) . '</label><br><span style="display:flex;gap:8px;align-items:center">'; // phpcs:ignore WordPress.Security.EscapeOutput
+		echo '<select id="nhm-icon-' . $id . '" name="nhm_icon[' . $id . ']" class="widefat" onchange="var p=this.parentNode.querySelector(\'.nhm-icon-prev\');if(p){p.innerHTML=(window.nhmMenuIcons||{})[this.value]||\'\';}">'; // phpcs:ignore WordPress.Security.EscapeOutput
 		foreach ( self::icons() as $k => $label ) {
 			echo '<option value="' . esc_attr( $k ) . '"' . selected( $icon, $k, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		echo '</select></label></p>';
+		echo '</select><span class="nhm-icon-prev" aria-hidden="true" style="flex:none;width:34px;height:34px;border-radius:9px;background:#fff1e6;color:#f47b20;display:grid;place-items:center">' . ( '' !== $icon ? NHM_Shell::icon( $icon ) : '' ) . '</span></span>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
+		echo '<span class="description">' . esc_html__( 'Empty: the phone app picks one from the address (e.g. /hr-templates/ → document).', 'neurohr-members' ) . '</span></p>';
 		if ( isset( $item->url ) && isset( self::specials()[ $item->url ] ) ) {
 			echo '<p class="description" style="margin:8px 0 0">' . esc_html( self::special_help( $item->url ) ) . '</p>';
 		}
@@ -280,6 +290,17 @@ class NHM_Visibility {
 			}
 		} while ( $changed );
 		return array_values( $items );
+	}
+
+	/** The icons as SVG, for the preview beside each "Icon" drop-down in Appearance → Menus. */
+	public static function icon_previews() {
+		$svg = array();
+		foreach ( array_keys( self::icons() ) as $k ) {
+			if ( '' !== $k ) {
+				$svg[ $k ] = NHM_Shell::icon( $k );
+			}
+		}
+		echo '<script>window.nhmMenuIcons=' . wp_json_encode( $svg ) . ';</script>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG, JSON encoded.
 	}
 
 	public static function menu_meta_box() {

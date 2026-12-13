@@ -3,6 +3,8 @@
 require __DIR__ . '/stubs-front.php';
 require __DIR__ . '/stub-extra.php';
 if ( ! function_exists( 'has_nav_menu' ) ) { function has_nav_menu( $l ) { return false; } }
+if ( ! function_exists( 'get_page_by_path' ) ) { function get_page_by_path( $p ) { return isset( $GLOBALS['pages_by_path'][ $p ] ) ? $GLOBALS['pages_by_path'][ $p ] : null; } }
+foreach ( array( 'is_home', 'is_category', 'is_tag' ) as $fn ) { if ( ! function_exists( $fn ) ) { eval( 'function ' . $fn . '() { return ! empty( $GLOBALS["is_"]["' . $fn . '"] ); }' ); } }
 if ( ! function_exists( 'get_post_status' ) ) { function get_post_status( $id ) { return 'publish'; } }
 if ( ! function_exists( 'wp_get_session_token' ) ) { function wp_get_session_token() { return 'tok'; } }
 if ( ! function_exists( 'get_site_icon_url' ) ) { function get_site_icon_url( $s = 512 ) { return $GLOBALS['site_icon'] ? 'https://example.test/wp-content/uploads/icon-' . $s . 'x' . $s . '.png' : ''; } }
@@ -67,7 +69,7 @@ ok( 0 === strpos( $close, '</main>' ), 'chrome comes after </main>' );
 ok( false !== strpos( $close, 'nha-tabbar' ) && false !== strpos( $close, 'data-nhm-search-open' ) && false !== strpos( $close, 'data-nhm-more-open' ), 'bottom bar with search and More' );
 ok( false === strpos( $close, 'class="nhm-tab ' ) && false === strpos( $close, 'nhm-tabfab' ), 'new capsule bar: no account tab class, no round centre button' );
 ok( false !== strpos( $close, 'nha-tab is-on' ), 'current tab marked (Home on /dashboard/)' );
-ok( 5 === preg_match_all( '/class="nha-tab[ "]/', $close ), 'five items: Home, Hub, Search, Templates, More' );
+ok( 5 === preg_match_all( '/class="nha-tab[ "]/', $close ), 'five items: Home, News, Search, Hub, More' );
 ok( false !== strpos( $close, 'nha-loading' ) && false !== strpos( $close, 'nha-skel' ), 'loading bar and placeholders in the page' );
 ok( false !== strpos( $close, 'Log Out' ) && false !== strpos( $close, 'Plan &amp; Billing' ), 'More sheet list' );
 ok( false === strpos( $close, 'My Company' ), 'My Company only with a company' );
@@ -169,7 +171,35 @@ $acc = NHM_Account::render( array() );
 ok( false === strpos( $acc, 'nhm-acc-app' ), 'without NeuroHR App: My account unchanged' );
 $css = file_get_contents( $W . '/neurohr-app/assets/app.css' );
 ok( false !== strpos( $css, 'overflow-x: clip' ) && false !== strpos( $css, '.nha-table__scroll { overflow-x: auto' ), 'page never wider than the phone; tables scroll on their own' );
-ok( false !== strpos( $css, '.nha-tab.is-on { flex-grow: 1.35; background: var(--nha-ink)' ), 'open tab is a dark pill' );
+ok( false !== strpos( $css, '.nha-tab.is-on { background: var(--nha-ink)' ) && false !== strpos( $css, '.nha-tabbar__pill' ), 'open tab is a dark pill (sliding with JavaScript)' );
+
+// ---------- App 0.1.3 ----------
+NHA_Settings::update( array( 'app_on' => 1 ) ); NHA_Settings::flush();
+$GLOBALS['pages_by_path']['hr-tools'] = (object) array( 'ID' => 77, 'post_status' => 'publish' );
+$bar = NHA_App::chrome( '' );
+$labels = array();
+if ( preg_match( '#<nav class="nha-tabbar".*?</nav>#s', $bar, $m ) ) { preg_match_all( '#<span>([^<]+)</span>#', $m[0], $mm ); $labels = $mm[1]; }
+ok( array( 'Home', 'News', 'Search', 'Hub', 'More' ) === $labels, 'bar order Home · News · Search · Hub · More (' . implode( ',', $labels ) . ')' );
+ok( false !== strpos( $bar, 'nha-tabbar__pill' ), 'sliding pill element' );
+ok( false === strpos( $bar, '>Notifications<' ), 'Notifications hidden in the More sheet by default' );
+NHA_Settings::update( array( 'more_notify' => 1 ) ); NHA_Settings::flush();
+ok( false !== strpos( NHA_App::chrome( '' ), '>Notifications<' ), 'Notifications back when switched on' );
+NHA_Settings::update( array( 'more_notify' => 0 ) ); NHA_Settings::flush();
+$cuts = NHA_App::shortcuts( array_merge( NHA_App::links(), array( 'cases' => '/legal-case-studies/', 'templates' => '/hr-templates/', 'videos' => '/video-learning/', 'faq' => '/hr-faqs/' ) ) );
+ok( array( 'Legal Case Studies', 'HR Templates', 'Video Learning', 'HR FAQs', 'HR Tools', 'Saved' ) === array_column( $cuts, 0 ), 'default shortcuts (' . implode( ',', array_column( $cuts, 0 ) ) . ')' );
+ok( 'tools' === $cuts[4][2], 'HR Tools gets the tools icon' );
+ok( 'file' === NHA_App::guess_icon( 'https://x.my/hr-templates/', 'HR Templates' ) && 'scale' === NHA_App::guess_icon( '/legal-case-studies/', 'HR Legal Case Study' ) && 'video' === NHA_App::guess_icon( '/video-learning/' ) && 'help' === NHA_App::guess_icon( '/hr-faqs/', 'FAQs' ) && 'tools' === NHA_App::guess_icon( 'https://www.neurohr.com.my/hr-tools/', 'HR Tools' ) && 'bookmark' === NHA_App::guess_icon( '/knowledge/saved/', 'saved' ), 'icons guessed from the address' );
+ok( 'arrow' === NHA_App::guess_icon( '/about-us/', 'Our Story' ), 'unknown address: arrow, never empty' );
+$GLOBALS['is_']['is_home'] = true;
+ok( 'news' === NHA_App::current_tab( NHA_App::links() ), 'news page lights News' );
+$GLOBALS['is_']['is_home'] = false;
+$_SERVER['REQUEST_URI'] = '/hr-templates/letters/';
+ok( 'hub' === NHA_App::current_tab( array( 'home' => '/dashboard/', 'templates' => '/hr-templates/' ) ), 'templates section lights Hub' );
+$_SERVER['REQUEST_URI'] = '/dashboard/';
+$icon = NHM_Shell::icon( 'tools' );
+ok( false === strpos( $icon, 'r="2.5"' ) && isset( NHM_Visibility::icons()['tools'] ), 'tools icon exists in Members' );
+$js = file_get_contents( $W . '/neurohr-app/assets/app.js' );
+ok( false !== strpos( $js, "navigator.vibrate( 10 )" ) && false !== strpos( $js, "replace( '%d', d.total )" ), 'buzz and See all text in the script' );
 
 echo "$n v0.6 / app tests, $fails failed\n";
 exit( $fails ? 1 : 0 );

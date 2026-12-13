@@ -19,7 +19,7 @@
 	body.nhm-app .nhs-top,
 	body.nhm-app .nhs-burger,
 	body.nhm-app .nhs-footer { display: none !important; }
-	body.nhm-app .nhs-main { padding-top: calc(14px + var(--nha-top)); padding-bottom: calc(124px + var(--nha-safe)); }
+	body.nhm-app .nhs-main { padding-top: calc(14px + var(--nha-top)); padding-bottom: calc(104px + var(--nha-safe)); }
 	body.nhm-app.nha-has-head .nhs-main { padding-top: 0; }
 	body.nhm-app.nhm-has-apphome .nhs-main { padding: 0; }
 	body.nhm-app.nhm-has-apphome .nhs-main > :not(.nhm-apphome) { display: none !important; }
@@ -32,19 +32,24 @@
 	body.nhm-app .nhs-main pre { max-width: 100%; overflow-x: auto; white-space: pre; }
 
 	/* ---------- Bottom bar: a floating capsule, the open tab is a dark pill ---------- */
-	.nha-tabbar { display: block; position: fixed; z-index: 90; left: 12px; right: 12px; bottom: calc(14px + var(--nha-safe)); padding: 7px; border-radius: 999px; background: #fff; box-shadow: 0 16px 34px rgba(80,50,20,.16), 0 2px 6px rgba(80,50,20,.06); }
-	.nha-tabbar__in { display: flex; justify-content: space-between; align-items: center; height: 60px; padding: 0 5px; border-radius: 999px; background: #f3ede6; box-shadow: inset 0 2px 6px rgba(80,50,20,.08); }
-	.nha-tab { appearance: none; background: none; border: 0; margin: 0; padding: 0; flex: 1 1 0; min-width: 0; height: 50px; border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: inherit; font-size: 10.5px; font-weight: 600; line-height: 1.1; color: #7d8390 !important; text-decoration: none !important; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .18s, color .18s, flex-grow .18s; }
-	.nha-tab .nhs-ico { width: 21px; height: 21px; stroke-width: 2; }
+	.nha-tabbar { display: block; position: fixed; z-index: 90; left: 16px; right: 16px; bottom: calc(10px + var(--nha-safe)); padding: 5px; border-radius: 999px; background: #fff; box-shadow: 0 12px 28px rgba(80,50,20,.15), 0 2px 6px rgba(80,50,20,.06); }
+	.nha-tabbar__in { position: relative; display: flex; justify-content: space-between; align-items: center; height: 50px; padding: 0 4px; border-radius: 999px; background: #f3ede6; box-shadow: inset 0 2px 5px rgba(80,50,20,.07); }
+	.nha-tab { position: relative; z-index: 1; appearance: none; background: none; border: 0; margin: 0; padding: 0; flex: 1 1 0; min-width: 0; height: 42px; border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: inherit; font-size: 10px; font-weight: 600; line-height: 1.1; color: #7d8390 !important; text-decoration: none !important; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color .25s ease, background-color .25s ease, transform .35s cubic-bezier(.34,1.56,.64,1); }
+	.nha-tab .nhs-ico { width: 19px; height: 19px; stroke-width: 2; transition: color .25s ease; }
 	.nha-tab span { white-space: nowrap; }
-	.nha-tab.is-on { flex-grow: 1.35; background: var(--nha-ink); color: #fff !important; box-shadow: 0 8px 16px rgba(29,35,48,.28); }
+	/* The open tab: a dark pill. With JavaScript the pill is one shape that slides between tabs. */
+	.nha-tab.is-on { background: var(--nha-ink); color: #fff !important; box-shadow: 0 6px 14px rgba(29,35,48,.26); }
 	.nha-tab.is-on .nhs-ico { color: var(--nha-o); }
-	.nha-tab:active { transform: scale(.96); }
+	.nha-tabbar__pill { position: absolute; z-index: 0; top: 4px; left: 0; height: 42px; width: 0; border-radius: 999px; background: var(--nha-ink); box-shadow: 0 6px 14px rgba(29,35,48,.26); opacity: 0; pointer-events: none; will-change: transform, width; }
+	.nha-tabbar.has-pill .nha-tab.is-on { background: transparent; box-shadow: none; }
+	.nha-tabbar.has-pill .nha-tabbar__pill.is-shown { opacity: 1; }
+	.nha-tabbar.is-moving .nha-tabbar__pill { transition: transform .26s cubic-bezier(.2,.8,.2,1), width .26s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+	.nha-tab:active, .nha-tab.is-pressed { transform: scale(.94); transition: transform .08s ease-out, color .25s ease; }
 	.nha-tab:focus-visible { outline: 2px solid var(--nha-o); outline-offset: 2px; }
 	/* Content scrolling under the floating bar fades out instead of showing through. */
-	body.nha-app::after { content: ""; position: fixed; z-index: 80; left: 0; right: 0; bottom: 0; height: calc(70px + var(--nha-safe)); pointer-events: none; background: linear-gradient(rgba(247,243,238,0), var(--nha-bg) 75%); }
+	body.nha-app::after { content: ""; position: fixed; z-index: 80; left: 0; right: 0; bottom: 0; height: calc(58px + var(--nha-safe)); pointer-events: none; background: linear-gradient(rgba(247,243,238,0), var(--nha-bg) 75%); }
 	body.nha-app.nhm-has-apphome::after { background: linear-gradient(rgba(255,255,255,0), #fff 75%); }
-	body.nha-app .nhs-promo, body.nha-app .nh-toast { bottom: calc(112px + var(--nha-safe)); }
+	body.nha-app .nhs-promo, body.nha-app .nh-toast { bottom: calc(86px + var(--nha-safe)); }
 
 	/* ---------- App header (hub pages, news) ---------- */
 	.nha-head { display: flex; position: sticky; top: 0; z-index: 40; align-items: center; gap: 10px; margin: 0 -16px 6px; padding: calc(10px + var(--nha-top)) 16px 10px; background: rgba(247,243,238,.92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
@@ -114,7 +119,9 @@
 	.nhm-res small { font-size: 12px; color: var(--nha-mut); }
 	.nhm-res mark { background: #ffe2c9; color: inherit; border-radius: 4px; padding: 0 2px; }
 	.nhm-res .is-lock { color: #b0b5bf; font-size: 13px; }
-	.nhm-res__all { display: block; text-align: center; padding: 14px; font-weight: 700; color: var(--nha-o) !important; text-decoration: none !important; }
+	.nhm-res a.nhm-res__all { display: flex; grid-template-columns: none; justify-content: center; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 14px 16px; border-bottom: 0; text-align: center; font-size: 14px; font-weight: 700; color: var(--nha-o) !important; text-decoration: none !important; white-space: nowrap; }
+	.nhm-res a.nhm-res__all span { font-size: 16px; line-height: 1; transition: transform .2s; }
+	.nhm-res a.nhm-res__all:active span { transform: translateX(3px); }
 	.nhm-res__msg { padding: 18px 22px; color: var(--nha-mut); font-size: 14px; text-align: center; }
 
 	/* ---------- More sheet ---------- */
@@ -234,7 +241,7 @@
 
 @keyframes nha-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes nha-fade { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .nhm-searchscreen, .nhm-moresheet, .nhm-sheet-back, .nhm-iosinstall__card { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .nhm-searchscreen, .nhm-moresheet, .nhm-sheet-back, .nhm-iosinstall__card { animation: none !important; } .nha-tab, .nha-tab .nhs-ico, .nha-tabbar .nha-tabbar__pill { transition: none !important; } .nha-tab:active, .nha-tab.is-pressed { transform: none; } }
 
 @media (max-width: 768px) {
 	/* Lists: a soft card with a timeline, newest first. */
@@ -271,12 +278,12 @@
 	/* Section home topics: chips you can swipe. */
 	body.nha-app .nh-hub .nh-searchbox { box-shadow: none; }
 	/* Article. */
-	body.nha-app .nh-hub .nh-single .nh-article__title { font-size: 1.5rem; line-height: 1.25; }
+	body.nha-app .nh-hub .nh-single .nh-article__title { font-size: 21px; line-height: 1.3; }
 	body.nha-app .nh-hub .nh-article__meta { gap: 6px; margin-bottom: 18px; }
 	body.nha-app .nh-hub .nh-article__meta .nh-actions { order: -1; width: 100%; justify-content: flex-end; margin: -2px 0 4px; }
 	body.nha-app .nh-hub .nh-toc--inline { border: 0; border-radius: 18px; box-shadow: 0 6px 18px rgba(80, 50, 20, .05); padding: 12px 16px; }
 	body.nha-app .nh-hub .nh-article__content { font-size: 15.5px; line-height: 1.7; }
-	body.nha-app .nh-tplbar { display: flex; position: fixed; left: 14px; right: 14px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 20px; background: #1d2330; color: #fff; box-shadow: 0 12px 30px rgba(29, 35, 48, .3); }
+	body.nha-app .nh-tplbar { display: flex; position: fixed; left: 14px; right: 14px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 60; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 20px; background: #1d2330; color: #fff; box-shadow: 0 12px 30px rgba(29, 35, 48, .3); }
 	body.nha-app .nh-tplbar__ext { flex: none; width: 38px; height: 38px; border-radius: 11px; background: #2c3446; color: #93c5fd; display: grid; place-items: center; font-size: 10px; font-weight: 800; letter-spacing: .02em; }
 	body.nha-app .nh-tplbar__txt { flex: 1; min-width: 0; }
 	body.nha-app .nh-tplbar small { display: block; font-size: 10.5px; font-weight: 700; color: #ffb478; }
@@ -337,13 +344,18 @@ body.nha-app .nh-tplbar { font-family: inherit; }
 	body.nha-app .nh-single .nh-breadcrumb, body.nha-app .nh-single .nh-article__meta .nh-actions { display: none !important; }
 	body.nha-app .nh-single .nh-wrap { padding-top: 0; }
 	body.nha-app .nh-apptopic { display: inline-block; margin: 2px 0 10px; padding: 5px 11px; border-radius: 999px; background: var(--nha-os); color: var(--nha-od) !important; font-size: 11.5px; font-weight: 800; text-decoration: none !important; }
-	body.nha-app .nh-single .nh-article__title { font-size: 24px !important; line-height: 1.25 !important; letter-spacing: -.01em; color: var(--nha-ink) !important; margin: 0 0 10px !important; }
+	body.nha-app .nh-single .nh-article__title { font-size: 21px !important; line-height: 1.3 !important; letter-spacing: -.01em; color: var(--nha-ink) !important; margin: 0 0 8px !important; }
 	body.nha-app .nh-article__meta .nh-print { display: none; }
 	body.nha-app .nh-hub .nh-toc--inline summary { font-weight: 700; }
-	body.nha-app .nh-article__content h2 { font-size: 19px; line-height: 1.3; margin: 1.6em 0 .5em; }
-	body.nha-app .nh-article__content h3 { font-size: 17px; line-height: 1.35; margin: 1.4em 0 .4em; }
+	/* Headings inside the article: always smaller than the article title, whatever the theme or pasted styles say. */
+	body.nha-app .nh-article__content :is(h1, h2) { font-size: 19px !important; line-height: 1.32 !important; margin: 1.5em 0 .5em !important; letter-spacing: -.005em; font-weight: 800; }
+	body.nha-app .nh-article__content > :is(h1, h2):first-child { margin-top: .6em !important; }
+	body.nha-app .nh-article__content h2 + h1, body.nha-app .nh-article__content h1 + h2 { margin-top: .4em !important; }
+	body.nha-app .nh-article__content h3 { font-size: 17px !important; line-height: 1.35 !important; margin: 1.3em 0 .4em !important; }
+	body.nha-app .nh-article__content :is(h4, h5, h6) { font-size: 15.5px !important; line-height: 1.4 !important; margin: 1.2em 0 .35em !important; }
+	body.nha-app .nh-article__content :is(h1, h2, h3, h4, h5, h6) :is(span, strong, b, a) { font-size: inherit !important; line-height: inherit !important; }
 	body.nha-app .nh-single, body.nha-app .nh-single__layout, body.nha-app .nh-single__main, body.nha-app .nh-article, body.nha-app .nh-article__content { min-width: 0; max-width: 100%; }
-	body.nha-app .nh-tplbar { bottom: calc(112px + var(--nha-safe)) !important; }
+	body.nha-app .nh-tplbar { bottom: calc(80px + var(--nha-safe)) !important; }
 	body.nha-app .nh-single { padding-bottom: 80px; }
 }
 

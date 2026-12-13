@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NeuroHR App
  * Description:       The NeuroHR member area as a phone app: floating bottom bar, full-screen search, More sheet, app home, app header on Knowledge Hub pages, faster page changes and "install as an app" (PWA). Needs NeuroHR Members; works with NeuroHR Knowledge Hub.
- * Version:           0.1.2
+ * Version:           0.1.3
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            NeuroHR
@@ -13,11 +13,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'NHA_VERSION', '0.1.2' );
+define( 'NHA_VERSION', '0.1.3' );
 define( 'NHA_FILE', __FILE__ );
 define( 'NHA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'NHA_URL', plugin_dir_url( __FILE__ ) );
-define( 'NHA_NEEDS_MEMBERS', '0.6.0' );
+define( 'NHA_NEEDS_MEMBERS', '0.6.1' );
 
 require_once NHA_DIR . 'includes/class-nha-settings.php';
 require_once NHA_DIR . 'includes/class-nha-app.php';
