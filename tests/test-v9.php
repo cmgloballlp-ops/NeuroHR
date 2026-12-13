@@ -30,10 +30,10 @@ ok( 'morning' === NHM_Greeting::part_of_day( 5 ) && 'morning' === NHM_Greeting::
 ok( 'afternoon' === NHM_Greeting::part_of_day( 12 ) && 'afternoon' === NHM_Greeting::part_of_day( 17 ), 'afternoon 12:00 to 17:59' );
 ok( 'evening' === NHM_Greeting::part_of_day( 18 ) && 'evening' === NHM_Greeting::part_of_day( 20 ), 'evening 18:00 to 20:59' );
 ok( 'late' === NHM_Greeting::part_of_day( 21 ) && 'late' === NHM_Greeting::part_of_day( 0 ) && 'late' === NHM_Greeting::part_of_day( 4 ), 'late 21:00 to 4:59' );
-ok( 'Good morning, Marcus!' === NHM_Greeting::greeting( 40, 9 ), 'morning greeting with name: ' . NHM_Greeting::greeting( 40, 9 ) );
-ok( 'Working late, Marcus?' === NHM_Greeting::greeting( 40, 23 ), 'late greeting' );
-ok( 'Good evening!' === NHM_Greeting::greeting( 41, 19 ), 'no first name: ' . NHM_Greeting::greeting( 41, 19 ) );
-ok( 'Working late?' === NHM_Greeting::greeting( 41, 2 ), 'no first name late: ' . NHM_Greeting::greeting( 41, 2 ) );
+ok( 'Good Morning, Marcus!' === NHM_Greeting::greeting( 40, 9 ), 'morning greeting with name: ' . NHM_Greeting::greeting( 40, 9 ) );
+ok( 'Working Late, Marcus?' === NHM_Greeting::greeting( 40, 23 ), 'late greeting' );
+ok( 'Good Evening!' === NHM_Greeting::greeting( 41, 19 ), 'no first name: ' . NHM_Greeting::greeting( 41, 19 ) );
+ok( 'Working Late?' === NHM_Greeting::greeting( 41, 2 ), 'no first name late: ' . NHM_Greeting::greeting( 41, 2 ) );
 // Time zone of the member.
 update_user_meta( 40, 'nhm_tz', 'Europe/London' );
 ok( 'Europe/London' === NHM_Greeting::timezone( 40 )->getName(), 'member time zone used' );

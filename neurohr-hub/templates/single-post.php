@@ -1,8 +1,8 @@
 <?php
 /**
- * A news post (HR News & Updates) in the hub article design (0.16): public, with the date
- * up front, "In This Guide", Save / Share, related hub guides and templates, and an
- * invitation to sign up for visitors.
+ * A news post (HR News & Updates): the hub article page (0.16) with the news parts (0.17):
+ * status and effective date, who is affected, official source, "What Employers Need To Do",
+ * official documents, languages ("Also available in") and the email box.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -15,15 +15,35 @@ while ( have_posts() ) :
 	the_post();
 	$nh_post     = get_post();
 	$nh_cats     = get_the_category();
-	$nh_cat      = $nh_cats ? $nh_cats[0] : null;
+	$nh_cat      = NH_News::category( $nh_post );
 	$nh_html     = str_replace( ']]>', ']]&gt;', apply_filters( 'the_content', get_the_content() ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- core filter.
 	$nh_toc      = NH_Toc::process( $nh_html );
 	$nh_html     = $nh_toc['html'];
 	$nh_toc_html = NH_Toc::render( $nh_toc['headings'] );
 	$nh_tpl      = NH_App::side_template( $nh_post->ID );
+	$nh_id       = $nh_post->ID;
+	$nh_date     = NH_News::effective( $nh_id );
+	$nh_status   = NH_News::status( $nh_id );
+	$nh_affected = (string) get_post_meta( $nh_id, NH_News::AFFECTED, true );
+	$nh_source   = (string) get_post_meta( $nh_id, NH_News::SOURCE, true );
+	$nh_srclabel = (string) get_post_meta( $nh_id, NH_News::SRC_LABEL, true );
+	$nh_actions  = NH_News::actions( $nh_id );
+	$nh_docs     = NH_News::docs( $nh_id );
+	$nh_sub      = NH_News::subscribe_box();
 	$nh_side     = $nh_toc_html || $nh_tpl;
+	$nh_facts    = array();
+	if ( $nh_date ) {
+		$nh_facts[] = array( 'event' === $nh_status ? __( 'Date', 'neurohr-hub' ) : __( 'Effective', 'neurohr-hub' ), esc_html( NH_News::format_date( $nh_date ) ) );
+	}
+	if ( '' !== $nh_affected ) {
+		$nh_facts[] = array( __( 'Who is affected', 'neurohr-hub' ), esc_html( $nh_affected ) );
+	}
+	if ( '' !== $nh_source ) {
+		$nh_host    = preg_replace( '/^www\./', '', (string) wp_parse_url( $nh_source, PHP_URL_HOST ) );
+		$nh_facts[] = array( __( 'Source', 'neurohr-hub' ), '<a href="' . esc_url( $nh_source ) . '" target="_blank" rel="noopener">' . esc_html( '' !== $nh_srclabel ? $nh_srclabel : $nh_host ) . ' <span aria-hidden="true">↗</span></a>' );
+	}
 	?>
-	<main id="primary" class="nh-hub nh-single nh-single--post">
+	<main id="primary" class="nh-hub nh-single nh-single--post nh-news-single">
 		<div class="nh-wrap">
 			<div class="nh-single__layout <?php echo $nh_side ? 'has-toc' : ''; ?>">
 				<div class="nh-single__main">
@@ -40,10 +60,19 @@ while ( have_posts() ) :
 					<article <?php post_class( 'nh-article' ); ?>>
 						<?php echo NH_Blog::newer_notice( $nh_post->ID ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?>
 						<header class="nh-article__header">
-							<?php if ( $nh_cat ) : ?>
-								<p class="nh-chiprow"><a class="nh-topicchip nh-apptopic" href="<?php echo esc_url( get_category_link( $nh_cat ) ); ?>"><?php echo esc_html( $nh_cat->name ); ?></a></p>
+							<?php $nh_chip = NH_News::chip_html( $nh_id ); ?>
+							<?php if ( $nh_cat || $nh_chip ) : ?>
+								<p class="nh-chiprow">
+									<?php if ( $nh_cat ) : ?>
+										<a class="nh-topicchip nh-apptopic" href="<?php echo esc_url( get_category_link( $nh_cat ) ); ?>"><?php echo esc_html( $nh_cat->name ); ?></a>
+									<?php endif; ?>
+									<?php echo $nh_chip; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?>
+								</p>
 							<?php endif; ?>
 							<h1 class="nh-article__title"><?php the_title(); ?></h1>
+							<?php if ( has_excerpt() ) : ?>
+								<p class="nh-news-single__lede"><?php echo esc_html( get_the_excerpt() ); ?></p>
+							<?php endif; ?>
 							<div class="nh-article__meta">
 								<span class="nh-article__info">
 									<span class="nh-article__date"><?php echo esc_html( get_the_date( 'j M Y' ) ); ?></span>
@@ -57,7 +86,27 @@ while ( have_posts() ) :
 								</span>
 								<span class="nh-article__tools"><?php echo NH_App::actions( $nh_post ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?></span>
 							</div>
+							<?php echo NH_Lang::versions_bar( $nh_post ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?>
 						</header>
+
+						<?php if ( $nh_facts ) : ?>
+							<dl class="nh-news-facts" style="--nh-cols: <?php echo (int) count( $nh_facts ); ?>">
+								<?php foreach ( $nh_facts as $nh_fact ) : ?>
+									<div><dt><?php echo esc_html( $nh_fact[0] ); ?></dt><dd><?php echo $nh_fact[1]; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?></dd></div>
+								<?php endforeach; ?>
+							</dl>
+						<?php endif; ?>
+
+						<?php if ( $nh_actions ) : ?>
+							<section class="nh-news-todo">
+								<h2><?php esc_html_e( 'What Employers Need To Do', 'neurohr-hub' ); ?></h2>
+								<ul>
+									<?php foreach ( $nh_actions as $nh_action ) : ?>
+										<li><?php echo esc_html( $nh_action ); ?></li>
+									<?php endforeach; ?>
+								</ul>
+							</section>
+						<?php endif; ?>
 
 						<?php if ( $nh_toc_html ) : ?>
 							<details class="nh-toc nh-toc--inline">
@@ -75,6 +124,30 @@ while ( have_posts() ) :
 							<?php echo $nh_html; // phpcs:ignore WordPress.Security.EscapeOutput -- the_content output. ?>
 						</div>
 
+						<?php if ( $nh_docs ) : ?>
+							<section class="nh-news-docs">
+								<h2><?php esc_html_e( 'Official Documents', 'neurohr-hub' ); ?></h2>
+								<ul>
+									<?php foreach ( $nh_docs as $nh_doc ) : ?>
+										<?php
+										$nh_path = (string) wp_parse_url( $nh_doc['url'], PHP_URL_PATH );
+										$nh_ext  = strtolower( pathinfo( $nh_path, PATHINFO_EXTENSION ) );
+										$nh_file = in_array( $nh_ext, array( 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'jpg', 'jpeg', 'png', 'gif', 'webp' ), true );
+										?>
+										<li><a href="<?php echo esc_url( $nh_doc['url'] ); ?>" target="_blank" rel="noopener">
+											<?php if ( $nh_file ) : ?>
+												<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+											<?php else : ?>
+												<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
+											<?php endif; ?>
+											<span><?php echo esc_html( $nh_doc['title'] ); ?></span>
+											<small><?php echo esc_html( $nh_file ? strtoupper( $nh_ext ) : (string) preg_replace( '/^www\./', '', (string) wp_parse_url( $nh_doc['url'], PHP_URL_HOST ) ) ); ?> ↗</small>
+										</a></li>
+									<?php endforeach; ?>
+								</ul>
+							</section>
+						<?php endif; ?>
+
 						<?php $nh_tags = get_the_tags(); ?>
 						<?php if ( $nh_tags ) : ?>
 							<p class="nh-tags">
@@ -83,6 +156,8 @@ while ( have_posts() ) :
 								<?php endforeach; ?>
 							</p>
 						<?php endif; ?>
+
+						<?php echo $nh_sub; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. The email box, under the article. ?>
 
 						<?php if ( ! is_user_logged_in() ) : ?>
 							<div class="nh-sample-cta nh-news-cta">
@@ -120,7 +195,7 @@ while ( have_posts() ) :
 				array(
 					'post_type'      => 'post',
 					'posts_per_page' => 4,
-					'post__not_in'   => array( $nh_post->ID ),
+					'post__not_in'   => array_merge( array( $nh_post->ID ), NH_Lang::siblings( $nh_post->ID ) ),
 					'category__in'   => $nh_cats ? wp_list_pluck( $nh_cats, 'term_id' ) : array(),
 				)
 			);

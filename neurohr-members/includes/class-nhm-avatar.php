@@ -193,6 +193,6 @@ class NHM_Avatar {
 			return '';
 		}
 		$url = self::url( $user->ID );
-		return '<img class="' . esc_attr( $class ) . '" src="' . esc_url( $url ? $url : self::initials_url( $user ), array( 'http', 'https', 'data' ) ) . '" width="' . (int) $size . '" height="' . (int) $size . '" alt="" loading="lazy" decoding="async">';
+		return '<img class="' . esc_attr( trim( $class . ' nhm-sq' ) ) . '" src="' . esc_url( $url ? $url : self::initials_url( $user ), array( 'http', 'https', 'data' ) ) . '" width="' . (int) $size . '" height="' . (int) $size . '" alt="" loading="lazy" decoding="async">';
 	}
 }

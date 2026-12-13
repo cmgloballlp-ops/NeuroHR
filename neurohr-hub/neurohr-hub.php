@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NeuroHR Knowledge Hub
  * Description:       Lightweight knowledge hub for NeuroHR: Knowledge Hub, Legal Case Insights, FAQ, Templates (protected downloads) and Videos, with level-based access from NeuroHR Members (or MemberPress).
- * Version:           0.16.0
+ * Version:           0.17.1
  * Author:            NeuroHR
  * Requires at least: 6.0
  * Requires PHP:      7.4
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'NH_HUB_VERSION', '0.16.0' );
+define( 'NH_HUB_VERSION', '0.17.1' );
 define( 'NH_HUB_FILE', __FILE__ );
 define( 'NH_HUB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'NH_HUB_URL', plugin_dir_url( __FILE__ ) );
@@ -36,6 +36,7 @@ require_once NH_HUB_DIR . 'includes/class-nh-display.php';
 require_once NH_HUB_DIR . 'includes/class-nh-login.php';
 require_once NH_HUB_DIR . 'includes/class-nh-search.php';
 require_once NH_HUB_DIR . 'includes/class-nh-blog.php';
+require_once NH_HUB_DIR . 'includes/class-nh-news.php';
 require_once NH_HUB_DIR . 'includes/class-nh-media.php';
 require_once NH_HUB_DIR . 'includes/class-nh-review.php';
 require_once NH_HUB_DIR . 'includes/class-nh-print.php';
@@ -56,6 +57,7 @@ NH_Display::init();
 NH_Login::init();
 NH_Search::init();
 NH_Blog::init();
+NH_News::init();
 NH_Media::init();
 NH_Review::init();
 NH_Print::init();

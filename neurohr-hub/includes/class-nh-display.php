@@ -56,6 +56,10 @@ class NH_Display {
 			'lang_enabled'      => 'zh,en',
 			'lang_default_new'  => 'zh',
 			'lang_default_view' => 'zh',
+			'lang_news'         => 'en',
+			'news_sub_title'    => 'Get updates by email',
+			'news_sub_text'     => 'New regulations and deadlines, straight to your inbox.',
+			'mc_form'           => array(),
 		);
 	}
 
@@ -76,12 +80,12 @@ class NH_Display {
 		$out   = self::get(); // Current values (saved + defaults).
 		$out   = array_intersect_key( $out, $d ); // Drop keys of removed features.
 
-		foreach ( array( 'eyebrow', 'title', 'cases_title', 'faq_title', 'templates_title', 'videos_title', 'news_label' ) as $key ) {
+		foreach ( array( 'eyebrow', 'title', 'cases_title', 'faq_title', 'templates_title', 'videos_title', 'news_label', 'news_sub_title' ) as $key ) {
 			if ( isset( $input[ $key ] ) ) {
 				$out[ $key ] = sanitize_text_field( $input[ $key ] );
 			}
 		}
-		foreach ( array( 'intro', 'cases_intro', 'faq_intro', 'templates_intro', 'videos_intro', 'print_notice', 'news_intro' ) as $key ) {
+		foreach ( array( 'intro', 'cases_intro', 'faq_intro', 'templates_intro', 'videos_intro', 'print_notice', 'news_intro', 'news_sub_text' ) as $key ) {
 			if ( isset( $input[ $key ] ) ) {
 				$out[ $key ] = sanitize_textarea_field( $input[ $key ] );
 			}
@@ -114,9 +118,20 @@ class NH_Display {
 				}
 			}
 			$out['lang_enabled'] = $on ? implode( ',', array_unique( $on ) ) : 'en';
-			foreach ( array( 'lang_default_new', 'lang_default_view' ) as $key ) {
+			foreach ( array( 'lang_default_new', 'lang_default_view', 'lang_news' ) as $key ) {
 				$code        = isset( $input[ $key ] ) ? NH_Lang::valid( $input[ $key ] ) : '';
 				$out[ $key ] = ( $code && in_array( $code, explode( ',', $out['lang_enabled'] ), true ) ) ? $code : explode( ',', $out['lang_enabled'] )[0];
+			}
+		}
+		// Mailchimp: a new embed code replaces the form; the tick removes it.
+		if ( ! empty( $input['mc_remove'] ) ) {
+			$out['mc_form'] = array();
+		} elseif ( isset( $input['mc_code'] ) && '' !== trim( (string) $input['mc_code'] ) ) {
+			$parsed = NH_News::parse_mailchimp( (string) $input['mc_code'] );
+			if ( $parsed ) {
+				$out['mc_form'] = $parsed;
+			} else {
+				add_settings_error( self::OPTION, 'nh_mc', __( 'This is not a Mailchimp embedded form code: the form was not changed.', 'neurohr-hub' ) );
 			}
 		}
 		foreach ( array( 'require_login', 'style_posts' ) as $key ) {

@@ -30,6 +30,7 @@ class NHM_Admin_Settings {
 			'payments'     => array( __( 'Payments', 'neurohr-members' ), 'money-alt' ),
 			'protection'   => array( __( 'Protection & Look', 'neurohr-members' ), 'lock' ),
 			'area'         => array( __( 'Member Area', 'neurohr-members' ), 'layout' ),
+			'dashboard'    => array( __( 'Dashboard', 'neurohr-members' ), 'dashboard' ),
 			'changelog'    => array( __( 'Changelog', 'neurohr-members' ), 'list-view' ),
 		);
 	}
@@ -161,6 +162,20 @@ class NHM_Admin_Settings {
 			'greet_late'        => 'text',
 			'greet_lines'       => 'textarea',
 		);
+		$map['dashboard'] = array(
+			'dash_question'     => 'text',
+			'dash_popular'      => 'textarea',
+			'dash_days'         => 'int',
+			'dash_max'          => 'int',
+			'dash_news_dates'   => 'bool',
+			'dash_news_before'  => 'int',
+			'dash_expert_level' => 'int',
+			'dash_contact_url'  => 'url',
+			'dash_services_url' => 'url',
+			'dash_consult_url'  => 'url',
+			'dash_support_url'  => 'url',
+			'dash_upgrade'      => 'texts',
+		);
 		if ( 'emails' === $tab ) {
 			foreach ( array_keys( NHM_Emails::registry() ) as $key ) {
 				$map['emails'][ 'email_' . $key . '_on' ]   = 'bool';
@@ -225,6 +240,14 @@ class NHM_Admin_Settings {
 				case 'color':
 					$color          = sanitize_hex_color( (string) $raw );
 					$values[ $key ] = $color ? $color : '#f47b20';
+					break;
+				case 'texts':
+					$values[ $key ] = array();
+					foreach ( (array) $raw as $k => $v ) {
+						if ( '' !== trim( (string) $v ) ) {
+							$values[ $key ][ (int) $k ] = sanitize_text_field( (string) $v );
+						}
+					}
 					break;
 				case 'types':
 					$values[ $key ] = array_values( array_filter( array_map( 'sanitize_key', (array) $raw ), 'post_type_exists' ) );
@@ -703,6 +726,62 @@ class NHM_Admin_Settings {
 		echo '<div class="nhm-fields">';
 		self::text( 'invite_days', __( 'Invitation Links Are Valid for (Days)', 'neurohr-members' ), '', 'number' );
 		echo '</div></section>';
+	}
+
+	private static function tab_dashboard() {
+		$dash = NHM_Shell::page_with( 'nhm_dashboard' );
+		$cal  = NHM_Shell::page_with( 'nhm_hr_dates' );
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-dashboard"></span>' . esc_html__( 'Member Dashboard', 'neurohr-members' ) . '</h2>';
+		echo '<p class="nhm-admin-card__intro">' . wp_kses_post( __( 'Put <code>[nhm_dashboard]</code> on the Dashboard page (alone, in a Shortcode block or Elementor Shortcode widget). It shows the greeting, a big search, Key HR Dates, the member\'s plan, expert help, Latest for You, Continue Reading and HR Tools, on computers and phones. Put <code>[nhm_hr_dates]</code> on another page for the full calendar ("See the Full Calendar").', 'neurohr-members' ) ) . '</p>';
+		echo '<p>' . ( $dash ? '<a href="' . esc_url( $dash ) . '">' . esc_html__( 'Dashboard page', 'neurohr-members' ) . '</a> ✓' : esc_html__( 'No page has [nhm_dashboard] yet.', 'neurohr-members' ) ) . ' · ' . ( $cal ? '<a href="' . esc_url( $cal ) . '">' . esc_html__( 'Calendar page', 'neurohr-members' ) . '</a> ✓' : esc_html__( 'No page has [nhm_hr_dates] yet.', 'neurohr-members' ) ) . ' · <a href="' . esc_url( admin_url( 'admin.php?page=nhm-dates' ) ) . '">' . esc_html__( 'Key HR Dates', 'neurohr-members' ) . '</a></p>';
+		echo '</section>';
+
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-search"></span>' . esc_html__( 'Search', 'neurohr-members' ) . '</h2><div class="nhm-fields">';
+		self::text( 'dash_question', __( 'Question Above the Search Box', 'neurohr-members' ) );
+		echo '<p class="nhm-field"><label for="nhm-s-dash_popular">' . esc_html__( 'Popular Searches', 'neurohr-members' ) . '</label><textarea id="nhm-s-dash_popular" name="' . esc_attr( self::name( 'dash_popular' ) ) . '" rows="5">' . esc_textarea( (string) NHM_Settings::get( 'dash_popular' ) ) . '</textarea><span class="description">' . esc_html__( 'One per line. Each becomes a link that searches for it.', 'neurohr-members' ) . '</span></p>';
+		echo '</div></section>';
+
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-calendar-alt"></span>' . esc_html__( 'Key HR Dates', 'neurohr-members' ) . '</h2><div class="nhm-fields">';
+		self::text( 'dash_days', __( 'Show Dates in the Next … Days', 'neurohr-members' ), __( 'Each date also has its own "Start showing … days before".', 'neurohr-members' ), 'number' );
+		self::text( 'dash_max', __( 'Rows on the Dashboard', 'neurohr-members' ), '', 'number' );
+		echo '</div>';
+		self::toggle( 'dash_news_dates', __( 'Add HR News with an effective date', 'neurohr-members' ), __( 'News posts with an Effective date (post editor → News details, Knowledge Hub 0.17) show as Law in Force, or Event for news marked Event, linked to the news. No need to enter them again here.', 'neurohr-members' ) );
+		echo '<div class="nhm-fields">';
+		self::text( 'dash_news_before', __( 'Show News Dates … Days Before', 'neurohr-members' ), '', 'number' );
+		echo '</div></section>';
+
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-id-alt"></span>' . esc_html__( 'Your Plan Card', 'neurohr-members' ) . '</h2>';
+		echo '<p class="nhm-admin-card__intro">' . esc_html__( 'The line above the Upgrade button, per level: what the next plan adds. {next} is the next plan\'s name. Empty = the suggested text (shown in grey). Company members and the top level see no Upgrade button.', 'neurohr-members' ) . '</p><div class="nhm-fields">';
+		$texts = (array) NHM_Settings::get( 'dash_upgrade' );
+		foreach ( NHM_Levels::all() as $level ) {
+			if ( ! NHM_Levels::next_up( $level['id'] ) ) {
+				continue;
+			}
+			$id = (int) $level['id'];
+			echo '<p class="nhm-field"><label for="nhm-s-up-' . (int) $id . '">' . esc_html( $level['name'] ) . '</label><input type="text" id="nhm-s-up-' . (int) $id . '" name="' . esc_attr( self::name( 'dash_upgrade' ) ) . '[' . (int) $id . ']" value="' . esc_attr( isset( $texts[ $id ] ) ? (string) $texts[ $id ] : '' ) . '" placeholder="' . esc_attr( NHM_Dashboard::default_note( $id ) ) . '"></p>';
+		}
+		echo '</div></section>';
+
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-sos"></span>' . esc_html__( 'Expert Help', 'neurohr-members' ) . '</h2><div class="nhm-fields">';
+		echo '<p class="nhm-field"><label for="nhm-s-dash_expert_level">' . esc_html__( 'Expert HR Support From', 'neurohr-members' ) . '</label><select id="nhm-s-dash_expert_level" name="' . esc_attr( self::name( 'dash_expert_level' ) ) . '"><option value="0">' . esc_html__( 'Corporate (default)', 'neurohr-members' ) . '</option>';
+		foreach ( NHM_Levels::all() as $level ) {
+			echo '<option value="' . (int) $level['id'] . '"' . selected( (int) NHM_Settings::get( 'dash_expert_level' ), (int) $level['id'], false ) . '>' . esc_html( $level['name'] ) . '</option>';
+		}
+		echo '</select><span class="description">' . esc_html__( 'This level and above see "Expert HR Support" (Book a Consultation, Support Center); others see "Need Help With an HR Issue?" (Speak to a Consultant, HR Services).', 'neurohr-members' ) . '</span></p>';
+		self::text( 'dash_contact_url', __( '"Speak to a Consultant" Link', 'neurohr-members' ), __( 'e.g. a WhatsApp link or /contact/. Empty = button hidden.', 'neurohr-members' ) );
+		self::text( 'dash_services_url', __( '"HR Services" Link', 'neurohr-members' ) );
+		self::text( 'dash_consult_url', __( '"Book a Consultation" Link', 'neurohr-members' ) );
+		self::text( 'dash_support_url', __( '"Support Center" Link', 'neurohr-members' ) );
+		echo '</div></section>';
+
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-admin-tools"></span>' . esc_html__( 'HR Tools', 'neurohr-members' ) . '</h2>';
+		$names = array();
+		foreach ( NHM_Dashboard::tool_items() as $t ) {
+			$names[] = $t[0];
+		}
+		echo '<p>' . wp_kses_post( sprintf( /* translators: %s: link */ __( 'Set the tools in <a href="%s">Appearance → Menus</a>, location "Dashboard: HR Tools": each item\'s icon and its Description (the small line; turn on "Description" in Screen Options) are used.', 'neurohr-members' ), esc_url( admin_url( 'nav-menus.php' ) ) ) ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Shown now:', 'neurohr-members' ) . ' <strong>' . esc_html( $names ? implode( ' · ', $names ) : __( 'nothing', 'neurohr-members' ) ) . '</strong></p>';
+		echo '</section>';
 	}
 
 	private static function tab_area() {

@@ -239,17 +239,25 @@ class NH_App {
 			if ( 'post' === $p->post_type ) {
 				$cats  = get_the_category( $p->ID );
 				$label = $cats ? $cats[0]->name : __( 'HR News & Update', 'neurohr-hub' );
+				$kind  = 'news';
+				$kname = class_exists( 'NH_Blog' ) && method_exists( 'NH_Blog', 'label' ) ? NH_Blog::label() : '';
+				$kname = '' !== $kname ? $kname : __( 'HR News', 'neurohr-hub' );
 			} else {
 				$key   = NH_Sections::of_post( $p );
 				$data  = NH_Sections::get( $key );
 				$terms = $data && $data['taxonomy'] ? get_the_terms( $p, $data['taxonomy'] ) : array();
 				$label = ( $data ? $data['label'] : '' ) . ( $terms && ! is_wp_error( $terms ) ? ' · ' . $terms[0]->name : '' );
+				$kind  = (string) $key;
+				$kname = $data ? $data['label'] : '';
 			}
+			// kind / kind_label: the section, for the tabs of the Members Dashboard (0.17.1).
 			$out[] = array(
-				'title' => html_entity_decode( get_the_title( $p ), ENT_QUOTES, 'UTF-8' ),
-				'url'   => get_permalink( $p ),
-				'label' => html_entity_decode( $label, ENT_QUOTES, 'UTF-8' ),
-				'date'  => $p->post_date,
+				'title'      => html_entity_decode( get_the_title( $p ), ENT_QUOTES, 'UTF-8' ),
+				'url'        => get_permalink( $p ),
+				'label'      => html_entity_decode( $label, ENT_QUOTES, 'UTF-8' ),
+				'date'       => $p->post_date,
+				'kind'       => $kind,
+				'kind_label' => html_entity_decode( (string) $kname, ENT_QUOTES, 'UTF-8' ),
 			);
 		}
 		return array_merge( (array) $items, $out );

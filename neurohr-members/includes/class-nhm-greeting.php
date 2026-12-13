@@ -104,6 +104,12 @@ class NHM_Greeting {
 		return trim( str_replace( '{name}', $name, $fmt ) );
 	}
 
+	/** A line in quotation marks ("…" or “…”) is a saying: shown in italics. */
+	public static function is_quote( $line ) {
+		$line = trim( (string) $line );
+		return '' !== $line && in_array( mb_substr( $line, 0, 1 ), array( '"', '“', '‘', "'" ), true );
+	}
+
 	/** A random line, never the one this member saw last time. */
 	public static function line( $user_id ) {
 		$lines = self::lines();
@@ -124,7 +130,8 @@ class NHM_Greeting {
 		$atts = shortcode_atts( array( 'part' => 'greeting', 'guest' => 'Welcome!' ), $atts, 'nhm_greeting' );
 		$uid  = get_current_user_id();
 		if ( 'line' === $atts['part'] ) {
-			return '<span class="nhm-greeting-line">' . esc_html( self::line( $uid ) ) . '</span>';
+			$line = self::line( $uid );
+			return '<span class="nhm-greeting-line' . ( self::is_quote( $line ) ? ' is-quote' : '' ) . '">' . esc_html( $line ) . '</span>';
 		}
 		return '<span class="nhm-greeting">' . esc_html( $uid ? self::greeting( $uid ) : $atts['guest'] ) . '</span>';
 	}

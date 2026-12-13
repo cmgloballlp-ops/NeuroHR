@@ -1,6 +1,6 @@
 <?php
 /**
- * HR News & Updates: ordinary WordPress posts shown as a section of the hub (0.16).
+ * HR News & Updates: ordinary WordPress posts shown as a section of the hub (0.16; news design 0.17).
  * Posts stay public posts (same addresses, Google, RSS for MailerLite); the hub gives them
  * its design: a news home (title, search, newest item, category cards, latest list),
  * category / tag / search lists, and the hub article page. Members can save and search them.
@@ -157,6 +157,100 @@ class NH_Blog {
 			);
 		}
 		return array( $items, (int) $query->found_posts );
+	}
+
+	public static function date_line( $post ) {
+		$post  = get_post( $post );
+		$parts = array( get_the_date( '', $post ) );
+		$badge = NH_Lang::badge( $post );
+		return '<span class="nh-news-card__date">' . esc_html( implode( ' · ', $parts ) ) . '</span>' . $badge;
+	}
+
+	/** A news card for the list (the first story on page 1 is drawn large by the template). */
+	public static function render_card( $post ) {
+		$post = get_post( $post );
+		$cat  = NH_News::category( $post );
+		?>
+		<a class="nh-news-card" href="<?php echo esc_url( get_permalink( $post ) ); ?>">
+			<span class="nh-news-card__top">
+				<?php if ( $cat ) : ?>
+					<span class="nh-news-card__cat"><?php echo esc_html( $cat->name ); ?></span>
+				<?php endif; ?>
+				<?php echo NH_News::chip_html( $post->ID ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
+			</span>
+			<span class="nh-news-card__title"><?php echo esc_html( get_the_title( $post ) ); ?></span>
+			<span class="nh-news-card__excerpt"><?php echo esc_html( nh_hub_excerpt( $post, 24 ) ); ?></span>
+			<span class="nh-news-card__meta"><?php echo self::date_line( $post ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?></span>
+		</a>
+		<?php
+	}
+
+	/** The latest story, large. Without a picture the left side shows the effective date or the category. */
+	public static function render_featured( $post ) {
+		$post = get_post( $post );
+		$cat  = NH_News::category( $post );
+		$date = NH_News::effective( $post->ID );
+		$chip = NH_News::chip( $post->ID );
+		?>
+		<a class="nh-news-feat" href="<?php echo esc_url( get_permalink( $post ) ); ?>">
+			<?php if ( has_post_thumbnail( $post ) ) : ?>
+				<span class="nh-news-feat__media"><?php echo get_the_post_thumbnail( $post, 'large', array( 'alt' => '' ) ); ?></span>
+			<?php else : ?>
+				<span class="nh-news-feat__panel">
+					<?php if ( $chip ) : ?>
+						<span class="nh-news-feat__status"><?php echo esc_html( NH_News::statuses()[ $chip['class'] ] ); ?></span>
+					<?php else : ?>
+						<span class="nh-news-feat__status"><?php esc_html_e( 'Latest', 'neurohr-hub' ); ?></span>
+					<?php endif; ?>
+					<?php if ( $date ) : ?>
+						<span class="nh-news-feat__big"><small><?php echo esc_html( 'event' === ( $chip ? $chip['class'] : '' ) ? __( 'On', 'neurohr-hub' ) : __( 'Effective', 'neurohr-hub' ) ); ?></small><?php echo esc_html( NH_News::format_date( $date, 'j M Y' ) ); ?></span>
+					<?php else : ?>
+						<span class="nh-news-feat__big"><small><?php echo esc_html( get_the_date( 'j M Y', $post ) ); ?></small><?php echo esc_html( $cat ? $cat->name : self::label() ); ?></span>
+					<?php endif; ?>
+				</span>
+			<?php endif; ?>
+			<span class="nh-news-feat__body">
+				<span class="nh-news-card__top">
+					<?php if ( $cat ) : ?>
+						<span class="nh-news-card__cat"><?php echo esc_html( $cat->name ); ?></span>
+					<?php endif; ?>
+					<?php echo has_post_thumbnail( $post ) ? NH_News::chip_html( $post->ID ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
+				</span>
+				<span class="nh-news-feat__title"><?php echo esc_html( get_the_title( $post ) ); ?></span>
+				<span class="nh-news-card__excerpt"><?php echo esc_html( nh_hub_excerpt( $post, 36 ) ); ?></span>
+				<span class="nh-news-card__meta">
+					<?php echo self::date_line( $post ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
+					<span class="nh-news-card__date">· <?php echo esc_html( sprintf( /* translators: %d: minutes */ _n( '%d min read', '%d min read', NH_Toc::reading_minutes( $post ), 'neurohr-hub' ), NH_Toc::reading_minutes( $post ) ) ); ?></span>
+				</span>
+			</span>
+		</a>
+		<?php
+	}
+
+	/** Key Dates box ('' when no news has an effective date). */
+	public static function key_dates_box() {
+		$items = NH_News::key_dates( 4 );
+		if ( ! $items ) {
+			return '';
+		}
+		ob_start();
+		?>
+		<section class="nh-news-box">
+			<h2 class="nh-news-box__title"><?php esc_html_e( 'Key Dates', 'neurohr-hub' ); ?></h2>
+			<ol class="nh-keydates">
+				<?php foreach ( $items as $item ) : ?>
+					<?php $ts = strtotime( $item['date'] . ' 12:00:00' ); ?>
+					<li class="<?php echo $item['coming'] ? 'is-coming' : 'is-past'; ?>">
+						<span class="nh-keydates__date"><b><?php echo esc_html( date_i18n( 'j', $ts ) ); ?></b><?php echo esc_html( date_i18n( 'M Y', $ts ) ); ?></span>
+						<a href="<?php echo esc_url( get_permalink( $item['post'] ) ); ?>"><?php echo esc_html( get_the_title( $item['post'] ) ); ?>
+							<?php $nh_event = 'event' === NH_News::status( $item['post']->ID ); ?>
+							<span><?php echo esc_html( $item['coming'] ? ( $nh_event ? __( 'Upcoming event', 'neurohr-hub' ) : __( 'Coming into force', 'neurohr-hub' ) ) : ( $nh_event ? __( 'Event', 'neurohr-hub' ) : __( 'In force', 'neurohr-hub' ) ) ); ?></span></a>
+					</li>
+				<?php endforeach; ?>
+			</ol>
+		</section>
+		<?php
+		return ob_get_clean();
 	}
 
 	public static function render_row( $post, $first = false ) {
