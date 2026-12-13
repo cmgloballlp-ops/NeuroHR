@@ -55,6 +55,7 @@ body.nhm-dash-page .nhs-top > .nhs-search { visibility: hidden; }
 .nhd-tag.is-on { background: var(--nhd-ink); color: #fff !important; }
 span.nhd-tag { cursor: default; }
 .nhd-more { font-size: 13px; font-weight: 700; color: var(--nhd-od) !important; }
+.nhd-more[hidden] { display: none; }
 .nhd-empty { color: var(--nhd-mute); font-size: 13.5px; }
 .nhd-hint { font-size: 12.5px; color: var(--nhd-mute); }
 .nhd-hint a { color: var(--nhd-od) !important; font-weight: 700; }

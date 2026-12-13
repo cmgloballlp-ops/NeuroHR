@@ -29,6 +29,10 @@
 			if ( last ) {
 				last.classList.add( 'is-last' );
 			}
+			// "See All …" of the chosen tab only (none on All).
+			box.querySelectorAll( '[data-nhd-for]' ).forEach( function ( l ) {
+				l.hidden = l.getAttribute( 'data-nhd-for' ) !== kind;
+			} );
 			// Calendar: months with nothing left are hidden.
 			box.querySelectorAll( '.nhd-cal__month' ).forEach( function ( m ) {
 				m.hidden = ! m.querySelector( '[data-type]:not([hidden])' );

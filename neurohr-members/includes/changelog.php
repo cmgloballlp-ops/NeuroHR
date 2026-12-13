@@ -8,6 +8,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.7.3' => array(
+		'date'  => '13 Dec 2026',
+		'items' => array(
+			'Dashboard, Latest for You: the link under the list follows the tab, e.g. "See All HR Templates →" opens HR Templates and "See All HR News →" the news page. On the All tab there is no link (it used to open HR Insights whatever the tab).',
+		),
+	),
 	'0.7.2' => array(
 		'date'  => '13 Dec 2026',
 		'items' => array(

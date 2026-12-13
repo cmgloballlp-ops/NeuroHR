@@ -286,10 +286,6 @@ class NHM_Dashboard {
 				$kinds[ $it['kind'] ] = ! empty( $it['kind_label'] ) ? $it['kind_label'] : $it['kind'];
 			}
 		}
-		$hub = '';
-		if ( class_exists( 'NH_Rewrite' ) && class_exists( 'NH_Sections' ) && NH_Sections::get( 'all' ) ) {
-			$hub = NH_Rewrite::url( 'all' );
-		}
 		$h = '<section class="nhd-card nhd-latest" data-nhd-filter><div class="nhd-card__head"><h2>' . esc_html__( 'Latest for You', 'neurohr-members' ) . '</h2>';
 		if ( count( $kinds ) > 1 ) {
 			$h .= '<span class="nhd-tags" role="group" aria-label="' . esc_attr__( 'Show', 'neurohr-members' ) . '"><button type="button" class="nhd-tag is-on" data-nhd-show="" aria-pressed="true">' . esc_html__( 'All', 'neurohr-members' ) . '</button>';
@@ -317,8 +313,31 @@ class NHM_Dashboard {
 			$h             .= '<li data-type="' . esc_attr( $kind ) . '"' . ( $all > 5 ? ' data-nhd-extra hidden' : '' ) . '><a href="' . esc_url( $it['url'] ) . '"><span class="nhd-feed__kind nhd-kind--' . esc_attr( sanitize_html_class( $kind ) ) . '">' . esc_html( $type ) . '</span><b>' . esc_html( $it['title'] ) . '</b><time datetime="' . esc_attr( mysql2date( 'c', $it['date'] ) ) . '">' . esc_html( mysql2date( 'j M', $it['date'] ) ) . '</time></a></li>';
 		}
 		$h .= '</ul>';
-		$h .= $hub ? '<a class="nhd-more" href="' . esc_url( $hub ) . '">' . esc_html__( 'See Everything New', 'neurohr-members' ) . ' →</a>' : '';
+		// "See All …" follows the tab: the page of that section. On "All" there is none (no page lists every section).
+		$single = 1 === count( $kinds );
+		foreach ( $kinds as $k => $label ) {
+			$url = self::section_url( $k );
+			if ( '' !== $url ) {
+				/* translators: %s: section, e.g. HR Templates */
+				$h .= '<a class="nhd-more" href="' . esc_url( $url ) . '" data-nhd-for="' . esc_attr( $k ) . '"' . ( $single ? '' : ' hidden' ) . '>' . esc_html( sprintf( __( 'See All %s', 'neurohr-members' ), $label ) ) . ' →</a>';
+			}
+		}
 		return $h . '</section>';
+	}
+
+	/** The page of a Latest for You section: the news page for "news", else the hub section. */
+	public static function section_url( $kind ) {
+		if ( 'news' === $kind ) {
+			if ( class_exists( 'NH_Blog' ) && method_exists( 'NH_Blog', 'news_url' ) ) {
+				return (string) NH_Blog::news_url();
+			}
+			$page = (int) get_option( 'page_for_posts' );
+			return $page ? (string) get_permalink( $page ) : '';
+		}
+		if ( class_exists( 'NH_Rewrite' ) && class_exists( 'NH_Sections' ) && NH_Sections::get( $kind ) ) {
+			return (string) NH_Rewrite::url( $kind );
+		}
+		return '';
 	}
 
 	private static function reading( $uid ) {

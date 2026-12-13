@@ -120,7 +120,7 @@ add_filter( 'nhm_latest_items', function ( $i, $limit ) {
 NHM_Settings::update( array( 'dash_contact_url' => '/contact/', 'dash_services_url' => '/services/', 'dash_consult_url' => '/book/', 'dash_support_url' => '/support/' ) );
 NHM_Members::set_plan( 40, 2, '2025-10-24', '2027-10-24' ); NHM_Members::flush( 40 );
 $h = NHM_Dashboard::shortcode();
-ok( false !== strpos( $h, 'class="nhd-hello__title">Good ' ) && preg_match( '/Good (Morning|Afternoon|Evening), Marcus!|Working Late, Marcus\?/', $h ), 'greeting in Title Case' );
+ok( false !== strpos( $h, 'class="nhd-hello__title">' ) && preg_match( '/Good (Morning|Afternoon|Evening), Marcus!|Working Late, Marcus\?/', $h ), 'greeting in Title Case' );
 ok( false !== strpos( $h, 'What HR Question Do You Have Today?' ) && false !== strpos( $h, '>EPF Rates</a>' ), 'search question and popular searches' );
 ok( false !== strpos( $h, 'Key HR Dates' ) && false !== strpos( $h, 'Christmas Day' ), 'Key HR Dates on the dashboard' );
 ok( false !== strpos( $h, 'Next 60 Days' ) && false !== strpos( $h, '>Selangor</a>' ), 'Next 60 Days and the member state chip' );
@@ -130,6 +130,8 @@ ok( false !== strpos( $h, 'Need Help With an HR Issue?' ) && false !== strpos( $
 ok( 1 === substr_count( $h, 'data-nhd-show="news"' ) && 1 === substr_count( $h, 'data-nhd-show="knowledge"' ), 'Latest for You tabs by section' );
 ok( 5 === substr_count( $h, '<li data-type="news">' ) && false !== strpos( $h, 'data-type="knowledge" data-nhd-extra hidden' ), 'five under All; the insight kept for its tab' );
 ok( false !== strpos( $h, 'Salary Payment in Cash in Malaysia' ) && false !== strpos( $h, '40%' ), 'Continue Reading' );
+ok( false === strpos( $h, 'See Everything New' ), 'no link to one section on the All tab' );
+ok( false !== strpos( $h, 'href="https://x.my/news/" data-nhd-for="news" hidden>See All HR News' ), '"See All HR News" for the HR News tab (shown when picked)' );
 ok( false === strpos( $h, '{{' ) && false === strpos( $h, '{next}' ), 'no placeholders left' );
 NHM_Members::set_plan( 40, 4, '2025-10-24', '2027-10-24' ); NHM_Members::flush( 40 );
 $h = NHM_Dashboard::shortcode();
@@ -154,6 +156,7 @@ ok( false !== strpos( $cal, 'data-day="' . gmdate( 'Y-m' ) . '-15"' ), 'a day wi
 ok( false !== strpos( $cal, 'data-days="' ) && false !== strpos( $cal, 'nhd-cal__ev nhd-ev--ink' ), 'list rows know their days; deadline chips are dark' );
 ok( false !== strpos( $cal, 'is-today' ), 'today marked' );
 
+class NH_Blog { public static function news_url() { return 'https://x.my/news/'; } public static function label() { return 'HR News'; } }
 // ---------- News with an effective date (Knowledge Hub 0.17) ----------
 class NH_News { const EFFECTIVE = '_nh_news_effective'; const STATUS = '_nh_news_status'; }
 $GLOBALS['posts_'][501] = (object) array( 'ID' => 501, 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Minimum Wage Order Comes Into Force' );
