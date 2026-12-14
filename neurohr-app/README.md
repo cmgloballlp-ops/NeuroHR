@@ -1,4 +1,4 @@
-# NeuroHR App — v0.1.4
+# NeuroHR App — v0.1.6
 
 The NeuroHR member area as a phone app. Phones only (768px and narrower); computers keep the NeuroHR Members sidebar.
 Needs **NeuroHR Members 0.6.1** or newer; works with **NeuroHR Knowledge Hub 0.14** or newer.
@@ -21,7 +21,7 @@ Members → **Phone App**: phone layout, app home, buzz on tap, Notifications in
 ## Install / update
 
 1. Update **NeuroHR Members to 0.6.1** first (Knowledge Hub 0.14 or newer).
-2. Then update **NeuroHR App to 0.1.4** (Plugins → Add New → Upload → *Replace current with uploaded*).
+2. Then update **NeuroHR App to 0.1.6** (Plugins → Add New → Upload → *Replace current with uploaded*).
 3. Open the site on a phone. If you use a caching plugin, exclude `/nhm-sw.js` and `/nhm-manifest.webmanifest`.
 
 Turning NeuroHR App off: phones get the normal Members layout (sidebar drawer) again; nothing is lost.

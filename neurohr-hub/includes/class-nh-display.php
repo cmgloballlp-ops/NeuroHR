@@ -220,7 +220,10 @@ class NH_Display {
 				<div class="nh-hero__media"><?php echo wp_get_attachment_image( $t['image_id'], 'large', false, array( 'class' => 'nh-hero__img', 'loading' => 'eager' ) ); ?></div>
 			<?php endif; ?>
 			<div class="nh-hero__text">
-				<?php if ( $t['eyebrow'] ) : ?>
+				<?php $nh_stats = self::stats_line( $section, $t['eyebrow'] ); ?>
+				<?php if ( $nh_stats ) : // 0.18: "26 ARTICLES · UPDATED 13 DEC 2026" (or your own small heading). ?>
+					<p class="nh-hero__eyebrow nh-hero__eyebrow--stats"><span class="nh-hero__dot" aria-hidden="true"></span><?php echo esc_html( $nh_stats ); ?></p>
+				<?php elseif ( $t['eyebrow'] ) : ?>
 					<p class="nh-hero__eyebrow"><?php echo esc_html( $t['eyebrow'] ); ?></p>
 				<?php endif; ?>
 				<h1 class="nh-hero__title"><?php echo esc_html( $t['title'] ); ?></h1>
@@ -306,6 +309,7 @@ class NH_Display {
 			return NH_Lang::empty_state();
 		}
 		?>
+		<?php $nh_files = 'download' === self::section_kind( $section ); // Templates: file type + ↓ on each row. ?>
 		<?php wp_enqueue_script( 'nh-topics-masonry', NH_HUB_URL . 'assets/topics-masonry.js', array(), NH_HUB_VERSION, true ); ?>
 		<div class="nh-topics-grid" style="--nh-cols:<?php echo (int) $columns; ?>">
 			<?php foreach ( $topics as $topic ) : ?>
@@ -324,11 +328,12 @@ class NH_Display {
 					</header>
 					<ul class="nh-topic-card__list">
 						<?php foreach ( $card['ids'] as $id ) : ?>
-							<li>
+							<li<?php echo $nh_files ? ' class="nh-li-file"' : ''; ?>>
+								<?php echo $nh_files ? self::file_badge( $id ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?>
 								<a href="<?php echo esc_url( get_permalink( $id ) ); ?>"><?php echo esc_html( get_the_title( $id ) ); ?></a>
 								<?php echo NH_Review::badge( $id ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?>
 								<?php echo NH_Lang::badge( $id ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?>
-								<?php echo self::lock_icon( $id ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?>
+								<?php echo $nh_files ? self::download_button( $id, true ) : self::lock_icon( $id ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?>
 							</li>
 						<?php endforeach; ?>
 					</ul>
@@ -386,13 +391,232 @@ class NH_Display {
 		);
 	}
 
-	/** Uploaded topic icon, or a neutral book icon in the brand colour. */
+	/** Uploaded topic icon, else (0.18) one picked from the topic's name, else a book. */
 	public static function topic_icon( $topic ) {
 		$image_id = (int) get_term_meta( $topic->term_id, 'nh_image_id', true );
 		if ( $image_id && wp_attachment_is_image( $image_id ) ) {
 			return wp_get_attachment_image( $image_id, 'thumbnail', false, array( 'alt' => '', 'loading' => 'lazy' ) );
 		}
+		$guess = self::guess_topic_icon( $topic->name );
+		if ( $guess ) {
+			return $guess;
+		}
 		return '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z"/><path d="M9 7h7M9 10.5h5"/></svg>';
+	}
+
+	/** A fitting line icon for a topic name (Culture → people, Contracts → document …), or ''. */
+	public static function guess_topic_icon( $name ) {
+		$n     = strtolower( (string) $name );
+		$paths = array(
+			'culture|engagement|people|team|wellbeing|diversity'          => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>',
+			'discipline|conduct|misconduct|grievance|investigation'      => '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+			'dismissal|termination|retrench|resign|exit|separation'      => '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
+			'contract|document|letter|form|policy|policies|handbook'     => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+			'law|legal|compliance|act|regulation|court|statutory'        => '<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 7a3.5 3.5 0 0 0 6 0zM19 7l-3 7a3.5 3.5 0 0 0 6 0z"/>',
+			'payroll|salary|wage|pay|epf|socso|eis|pcb|tax|benefit|compensation' => '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
+			'leave|holiday|attendance|working hours|overtime|time'       => '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+			'hiring|recruit|onboard|talent|interview|probation'          => '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.5 3.4-5.5 6.5-5.5 1.4 0 2.6.4 3.7 1.1M18 14v6M15 17h6"/>',
+			'safety|health|osh|wellness|medical'                         => '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+			'tech|analytics|data|digital|system|ai'                      => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+			'strategy|function|planning|organisation|organization|leadership|management' => '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
+			'training|learning|development|performance|skill'            => '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/>',
+		);
+		foreach ( $paths as $words => $svg ) {
+			if ( preg_match( '/\b(' . $words . ')/', $n ) ) {
+				return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . $svg . '</svg>';
+			}
+		}
+		return '';
+	}
+
+	/* ---------- Section home, 0.18 ---------- */
+
+	/** What a section holds: article, case-study, faq, download or video. */
+	public static function section_kind( $section ) {
+		$data = NH_Sections::get( $section );
+		if ( NH_Sections::is_faq( $section ) ) {
+			return 'faq';
+		}
+		return ( $data && $data['type_ids'] ) ? NH_Types::kind( $data['type_ids'][0] ) : 'article';
+	}
+
+	/** Count and last update of a section (cached until content changes). */
+	public static function section_stats( $section ) {
+		$key   = 'nh_sec_stats_' . $section . '_' . NH_Lang::list_key();
+		$stats = get_transient( $key );
+		if ( ! is_array( $stats ) ) {
+			$q     = new WP_Query(
+				array(
+					'post_type'      => NH_Post_Types::CPT,
+					'post_status'    => 'publish',
+					'posts_per_page' => 1,
+					'orderby'        => 'modified',
+					'order'          => 'DESC',
+					'tax_query'      => array( NH_Sections::type_clause( $section ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+					'nh_all_langs'   => false,
+				)
+			);
+			$stats = array(
+				'count'   => (int) $q->found_posts,
+				'updated' => $q->posts ? get_post_modified_time( 'Y-m-d', false, $q->posts[0] ) : '',
+			);
+			set_transient( $key, $stats, 12 * HOUR_IN_SECONDS );
+			NH_Frontend::remember_cache_key( $key );
+		}
+		return $stats;
+	}
+
+	/**
+	 * "26 ARTICLES · UPDATED 13 DEC 2026" — shown when the section's small heading is empty
+	 * or still the old "Welcome to". Your own small heading is kept.
+	 */
+	public static function stats_line( $section, $eyebrow = '' ) {
+		$eyebrow = trim( (string) $eyebrow );
+		if ( '' !== $eyebrow && 0 !== strcasecmp( $eyebrow, 'Welcome to' ) ) {
+			return '';
+		}
+		$st = self::section_stats( $section );
+		if ( ! $st['count'] ) {
+			return __( 'Coming Soon', 'neurohr-hub' );
+		}
+		$units = array(
+			'article'    => array( __( 'article', 'neurohr-hub' ), __( 'articles', 'neurohr-hub' ) ),
+			'case-study' => array( __( 'case', 'neurohr-hub' ), __( 'cases', 'neurohr-hub' ) ),
+			'faq'        => array( __( 'question', 'neurohr-hub' ), __( 'questions', 'neurohr-hub' ) ),
+			'download'   => array( __( 'template', 'neurohr-hub' ), __( 'templates', 'neurohr-hub' ) ),
+			'video'      => array( __( 'video', 'neurohr-hub' ), __( 'videos', 'neurohr-hub' ) ),
+		);
+		$u    = $units[ self::section_kind( $section ) ] ?? $units['article'];
+		$line = $st['count'] . ' ' . ( 1 === $st['count'] ? $u[0] : $u[1] );
+		if ( $st['updated'] ) {
+			/* translators: %s: date */
+			$line .= ' · ' . sprintf( __( 'Updated %s', 'neurohr-hub' ), date_i18n( 'j M Y', strtotime( $st['updated'] . ' 12:00:00' ) ) );
+		}
+		return $line;
+	}
+
+	/** Newest items of a section (one version per content, in the reader's language / the filter). */
+	public static function section_items( $section, $count = 3 ) {
+		return get_posts(
+			array(
+				'post_type'           => NH_Post_Types::CPT,
+				'post_status'         => 'publish',
+				'posts_per_page'      => $count,
+				'orderby'             => 'date',
+				'order'               => 'DESC',
+				'ignore_sticky_posts' => true,
+				'tax_query'           => array( NH_Sections::type_clause( $section ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
+				'suppress_filters'    => false,
+			)
+		);
+	}
+
+	/** "EMPLOYMENT CONTRACTS · 13 Dec 2026" + Updated / 中文·EN badges. */
+	private static function item_meta( $post, $section ) {
+		$data  = NH_Sections::get( $section );
+		$terms = ( $data && $data['taxonomy'] ) ? get_the_terms( $post, $data['taxonomy'] ) : array();
+		$h     = '<span class="nh-imeta">';
+		if ( $terms && ! is_wp_error( $terms ) ) {
+			$h .= '<span class="nh-imeta__cat">' . esc_html( $terms[0]->name ) . '</span><span aria-hidden="true">·</span>';
+		}
+		$h .= '<time datetime="' . esc_attr( get_the_date( 'Y-m-d', $post ) ) . '">' . esc_html( get_the_date( 'j M Y', $post ) ) . '</time>';
+		$h .= NH_Review::badge( $post->ID ) . NH_Lang::badge( $post->ID );
+		return $h . '</span>';
+	}
+
+	/** File type of a template: DOCX, PDF, XLSX … */
+	public static function file_type( $post_id ) {
+		$file = class_exists( 'NH_Media' ) ? NH_Media::get_file( $post_id ) : null;
+		$name = $file ? (string) $file['name'] : (string) get_post_meta( $post_id, '_nh_file_url', true );
+		$ext  = strtolower( pathinfo( (string) wp_parse_url( $name, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
+		return $ext ? $ext : 'file';
+	}
+
+	private static function file_badge( $post_id ) {
+		$ext = self::file_type( $post_id );
+		return '<span class="nh-fbadge nh-fbadge--' . esc_attr( $ext ) . '">' . esc_html( strtoupper( $ext ) ) . '</span>';
+	}
+
+	/** Download button, or a lock to the upgrade page for members without access. */
+	private static function download_button( $post_id, $small = false ) {
+		if ( ! class_exists( 'NH_Media' ) || ! NH_Media::has_download( $post_id ) ) {
+			return '';
+		}
+		$icon = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+		if ( ! NH_Access::can_view( $post_id ) ) {
+			$lock = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+			$url  = NH_Access::upgrade_url( NH_Access::get_post_level( $post_id ) );
+			return $small
+				? '<a class="nh-dl nh-dl--lock" href="' . esc_url( $url ) . '" title="' . esc_attr__( 'Upgrade to download', 'neurohr-hub' ) . '" aria-label="' . esc_attr__( 'Upgrade to download', 'neurohr-hub' ) . '">' . $lock . '</a>'
+				: '<a class="nh-btn nh-btn--line" href="' . esc_url( $url ) . '">' . $lock . esc_html__( 'Upgrade', 'neurohr-hub' ) . '</a>';
+		}
+		return $small
+			? '<a class="nh-dl" href="' . esc_url( NH_Media::download_url( $post_id ) ) . '" rel="nofollow" title="' . esc_attr__( 'Download', 'neurohr-hub' ) . '" aria-label="' . esc_attr( sprintf( /* translators: %s: title */ __( 'Download %s', 'neurohr-hub' ), get_the_title( $post_id ) ) ) . '">' . $icon . '</a>'
+			: '<a class="nh-btn nh-btn--primary" href="' . esc_url( NH_Media::download_url( $post_id ) ) . '" rel="nofollow">' . $icon . esc_html__( 'Download', 'neurohr-hub' ) . '</a>';
+	}
+
+	/** Computers: "Latest" — the 3 newest, as cards. */
+	public static function latest_cards( $section ) {
+		$items = self::section_items( $section, 3 );
+		if ( ! $items ) {
+			return '';
+		}
+		$st   = self::section_stats( $section );
+		$kind = self::section_kind( $section );
+		$h    = '<section class="nh-latest3"><div class="nh-sechead"><h2>' . esc_html__( 'Latest', 'neurohr-hub' ) . '</h2>';
+		/* translators: %d: number of items */
+		$h .= '<a href="#nh-browse" class="nh-sechead__all">' . esc_html( sprintf( __( 'See all %d', 'neurohr-hub' ), $st['count'] ) ) . ' <span aria-hidden="true">↓</span></a></div><div class="nh-latest3__grid">'; // No "all items" page: jumps to the topics below.
+		foreach ( $items as $p ) {
+			$sub = 'download' === $kind
+				? strtoupper( self::file_type( $p->ID ) ) . ( NH_Media::get_file( $p->ID ) ? ' · ' . NH_Media::format_size( NH_Media::get_file( $p->ID )['size'] ) : '' )
+				: nh_hub_excerpt( $p, 18 );
+			$h .= '<a class="nh-latest3__card" href="' . esc_url( get_permalink( $p ) ) . '">' . self::item_meta( $p, $section ) . '<span class="nh-latest3__t">' . esc_html( get_the_title( $p ) ) . '</span><span class="nh-latest3__x">' . esc_html( $sub ) . '</span></a>';
+		}
+		return $h . '</div></section>';
+	}
+
+	/** Fewer than 6 items: one simple list instead of topic cards (templates with View / Download). */
+	public static function section_list( $section ) {
+		$items = self::section_items( $section, 6 );
+		if ( ! $items ) {
+			return NH_Lang::filter() ? NH_Lang::empty_state() : self::coming_soon( $section );
+		}
+		$kind  = self::section_kind( $section );
+		$label = NH_Sections::get( $section )['label'] ?? '';
+		/* translators: %s: section name */
+		$h  = '<section class="nh-seclist"><div class="nh-sechead"><h2>' . esc_html( sprintf( __( 'All %s', 'neurohr-hub' ), $label ) ) . '</h2></div><div class="nh-panel nh-seclist__rows">';
+		foreach ( $items as $p ) {
+			if ( 'download' === $kind ) {
+				$file = NH_Media::get_file( $p->ID );
+				$n    = (int) get_post_meta( $p->ID, NH_Media::COUNT_META, true );
+				$h   .= '<div class="nh-seclist__row nh-seclist__row--file">' . self::file_badge( $p->ID ) . '<span class="nh-seclist__main">' . self::item_meta( $p, $section ) . '<a class="nh-seclist__t" href="' . esc_url( get_permalink( $p ) ) . '">' . esc_html( get_the_title( $p ) ) . '</a>';
+				$bits = array_filter( array( $file ? NH_Media::format_size( $file['size'] ) : '', $n ? sprintf( /* translators: %d: downloads */ _n( '%d download', '%d downloads', $n, 'neurohr-hub' ), $n ) : '' ) );
+				$h   .= $bits ? '<span class="nh-seclist__x">' . esc_html( implode( ' · ', $bits ) ) . '</span>' : '';
+				$h   .= '</span><span class="nh-seclist__btns"><a class="nh-btn nh-btn--line" href="' . esc_url( get_permalink( $p ) ) . '">' . esc_html__( 'View', 'neurohr-hub' ) . '</a>' . self::download_button( $p->ID ) . '</span></div>';
+			} else {
+				$h .= '<a class="nh-seclist__row" href="' . esc_url( get_permalink( $p ) ) . '"><span class="nh-seclist__main">' . self::item_meta( $p, $section ) . '<span class="nh-seclist__t">' . esc_html( get_the_title( $p ) ) . '</span></span>' . self::lock_icon( $p->ID ) . '<span class="nh-seclist__go" aria-hidden="true">›</span></a>';
+			}
+		}
+		return $h . '</div></section>';
+	}
+
+	/** Nothing in a section yet: "… Coming Soon" and the other sections. */
+	public static function coming_soon( $section ) {
+		$label = NH_Sections::get( $section )['label'] ?? '';
+		$h     = '<section class="nh-panel nh-soon"><span class="nh-soon__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg></span>';
+		/* translators: %s: section name */
+		$h .= '<h2>' . esc_html( sprintf( __( '%s Coming Soon', 'neurohr-hub' ), $label ) ) . '</h2><p>' . esc_html__( 'We are working on it. Until then, these can help:', 'neurohr-hub' ) . '</p><div class="nh-soon__go">';
+		foreach ( NH_Sections::visible() as $key => $data ) {
+			if ( $key === $section ) {
+				continue;
+			}
+			$st = self::section_stats( $key );
+			if ( ! $st['count'] ) {
+				continue;
+			}
+			$h .= '<a href="' . esc_url( NH_Rewrite::url( $key ) ) . '"><strong>' . esc_html( $data['label'] ) . '</strong><small>' . esc_html( self::stats_line( $key ) ) . '</small></a>';
+		}
+		return $h . '</div></section>';
 	}
 
 	/* ---------- Shortcodes ---------- */

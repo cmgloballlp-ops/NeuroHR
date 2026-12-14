@@ -8,6 +8,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.1.6' => array(
+		'date'  => '14 Dec 2026',
+		'items' => array(
+			'Saved on phones (with Knowledge Hub 0.18.2): no second "Saved" title, titles use the full width, small bookmark and share buttons, filter chips scroll sideways.',
+		),
+	),
+	'0.1.5' => array(
+		'date'  => '14 Dec 2026',
+		'items' => array(
+			'Hub section pages on phones (with Knowledge Hub 0.18): "26 ARTICLES · UPDATED …" above the title; section chips, then search with a round button (the hint text fits), then All · EN · 中文; one big Latest card; lower topic tiles with their own icons. Sections with fewer than 6 items show a simple list.',
+		),
+	),
 	'0.1.4' => array(
 		'date'  => '14 Dec 2026',
 		'items' => array(
