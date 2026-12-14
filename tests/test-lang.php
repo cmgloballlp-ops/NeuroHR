@@ -141,6 +141,14 @@ ok( false === NH_Lang::fix_url( 31 ), 'already right: nothing to do' );
 $src = file_get_contents( $argv[1] . '/neurohr-hub/includes/class-nh-lang.php' );
 ok( false !== strpos( $src, "self::base_slug( \$post ) . '-' . \$lang" ), 'new 中文 version gets …-zh when created' );
 
+// 0.17.5: "min read" counts Chinese characters.
+if ( ! function_exists( 'strip_shortcodes' ) ) { function strip_shortcodes( $t ) { return $t; } }
+if ( ! function_exists( 'wp_strip_all_tags' ) ) { function wp_strip_all_tags( $t ) { return strip_tags( $t ); } }
+require_once $argv[1] . '/neurohr-hub/includes/class-nh-toc.php';
+ok( 5 === NH_Toc::minutes_for( '<p>' . str_repeat( 'Employers must report job vacancies to PERKESO within thirty days. ', 100 ) . '</p>' ), 'English: 1000 words = 5 min' );
+ok( 4 === NH_Toc::minutes_for( '<p>' . str_repeat( '马来西亚雇主须向社险机构通报职位空缺，违规最高罚款五千令吉。', 50 ) . '</p>' ), 'Chinese: about 1450 characters = 4 min (was 1)' );
+ok( 1 === NH_Toc::minutes_for( '<p>雇主须向 PERKESO 通报</p>' ), 'short: 1 min' );
+
 // Members: Content Language.
 $src = file_get_contents( $argv[1] . '/neurohr-members/includes/class-nhm-account.php' );
 ok( false === strpos( $src, 'Saved for later' ) && false !== strpos( $src, "'Content Language'" ), 'Preferences: new note and label' );

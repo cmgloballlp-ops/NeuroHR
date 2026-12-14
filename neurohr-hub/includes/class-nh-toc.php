@@ -63,10 +63,21 @@ class NH_Toc {
 		return $result['headings'];
 	}
 
+	/**
+	 * "X min read" (0.17.5): English 200 words a minute, Chinese 400 characters a minute;
+	 * mixed text counts both. Tables count too. At least 1.
+	 */
 	public static function reading_minutes( $post ) {
-		$post  = get_post( $post );
-		$words = str_word_count( wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) ) );
-		return max( 1, (int) ceil( $words / 200 ) );
+		$post = get_post( $post );
+		return $post ? self::minutes_for( (string) $post->post_content ) : 1;
+	}
+
+	public static function minutes_for( $html ) {
+		$text = html_entity_decode( wp_strip_all_tags( strip_shortcodes( $html ) ), ENT_QUOTES, 'UTF-8' );
+		$cjk  = preg_match_all( '/[\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{F900}-\x{FAFF}]/u', $text );
+		$rest = preg_replace( '/[\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{F900}-\x{FAFF}\x{3000}-\x{303F}\x{FF00}-\x{FFEF}]/u', ' ', $text );
+		$words = preg_match_all( '/[\p{L}\p{N}]+(?:[\'’.,\-][\p{L}\p{N}]+)*/u', (string) $rest );
+		return max( 1, (int) ceil( $words / 200 + $cjk / 400 ) );
 	}
 
 	/**

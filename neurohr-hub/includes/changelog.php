@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.17.5' => array(
+		'date'    => '14 Dec 2026',
+		'changes' => array(
+			'"X min read" counts Chinese too: English 200 words a minute, Chinese 400 characters a minute, mixed text both. Before, Chinese characters were not counted, so 中文 articles showed too few minutes.',
+		),
+	),
 	'0.17.4' => array(
 		'date'    => '14 Dec 2026',
 		'changes' => array(

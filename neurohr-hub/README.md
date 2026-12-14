@@ -1,4 +1,6 @@
-# NeuroHR Knowledge Hub — v0.17.4
+# NeuroHR Knowledge Hub — v0.17.5
+
+**New in 0.17.5:** "min read" counts Chinese characters (400 a minute; English 200 words a minute).
 
 **New in 0.17.4:** a 中文 version's address is the English address + "-zh"; existing ones: "Use …-zh" in the Language box or the bulk action "Fix translation addresses" (old addresses keep working).
 
