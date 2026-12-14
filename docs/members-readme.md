@@ -1,4 +1,6 @@
-# NeuroHR Members — v0.7.4
+# NeuroHR Members — v0.7.5
+
+**New in 0.7.5:** Settings → Emails in groups that open and close, placeholders as buttons in the editor; save bar at the bottom of Settings.
 
 **New in 0.7.4:** My account → Preferences → **Content Language** (English / 中文) decides which version of an article opens first (with Knowledge Hub 0.17.2; the app's More menu changes it too). Fixed: 中文 was saved as English. Never saved = English.
 

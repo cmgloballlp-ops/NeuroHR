@@ -9,6 +9,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.17.3' => array(
+		'date'    => '14 Dec 2026',
+		'changes' => array(
+			'Under a news post: "Related News" (same tags or categories first, filled up with the newest of the last 12 months; "More News" when none is related). Each row: EMPLOYMENT LAWS · 13 Dec 2026, a Coming into force / In force tag, the title and two lines. Skips the other languages of this post, posts with a newer update, and events (e.g. a holiday) more than 30 days past. "See All Employment Laws News →" under the list. Phones show 3, computers 4.',
+			'Resource editor: "Template file" shows only for Template download types and "Video" only for Video types, and changes as soon as the type is changed (a box that already has a file or link always shows).',
+			'Settings → Languages: the text now says what the defaults do (only for visitors who are not logged in; members use their own Content Language).',
+			'Settings and Sections: the Save button stays at the bottom of the screen and says "You have unsaved changes"; leaving the page with unsaved changes asks first.',
+		),
+	),
 	'0.17.2' => array(
 		'date'    => '2026-12-14',
 		'changes' => array(

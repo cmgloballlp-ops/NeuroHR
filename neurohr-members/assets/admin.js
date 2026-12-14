@@ -60,7 +60,35 @@
 		e.preventDefault();
 		var el = document.getElementById( this.getAttribute( 'data-nhm-toggle' ) );
 		if ( el ) { el.hidden = ! el.hidden; }
+		var ph = el && ! el.hidden ? el.querySelector( '[data-nhm-ph]' ) : null, tpl = document.getElementById( 'nhm-ph-tpl' );
+		if ( ph && tpl && ! ph.firstChild ) { ph.appendChild( tpl.content.cloneNode( true ) ); } // Placeholders for this email.
 	} );
+
+	// Emails: remember the last text box used; a placeholder chip goes in at its cursor.
+	var nhmLastBox = null;
+	$( document ).on( 'focus', '.nhm-email__edit input[type=text], .nhm-email__edit textarea', function () { nhmLastBox = this; } );
+	$( document ).on( 'click', '[data-nhm-ph-code]', function ( e ) {
+		e.preventDefault();
+		var edit = this.closest( '.nhm-email__edit' ), box = nhmLastBox && edit && edit.contains( nhmLastBox ) ? nhmLastBox : ( edit ? edit.querySelector( 'textarea' ) : null );
+		if ( ! box ) { return; }
+		var code = this.getAttribute( 'data-nhm-ph-code' ), at = typeof box.selectionStart === 'number' ? box.selectionStart : box.value.length, end = typeof box.selectionEnd === 'number' ? box.selectionEnd : at;
+		box.value = box.value.slice( 0, at ) + code + box.value.slice( end );
+		box.focus();
+		box.selectionStart = box.selectionEnd = at + code.length;
+		box.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+	} );
+
+	// Emails: Open all / Close all; open the group of an email in the address (#nhm-email-invoice).
+	$( document ).on( 'click', '[data-nhm-groups]', function ( e ) {
+		e.preventDefault();
+		var open = 'open' === this.getAttribute( 'data-nhm-groups' );
+		document.querySelectorAll( '.nhm-emailgroup' ).forEach( function ( d ) { d.open = open; } );
+	} );
+	if ( location.hash && /^#nhm-email-/.test( location.hash ) ) {
+		var nhmTarget = document.getElementById( location.hash.slice( 1 ) );
+		var nhmGroup = nhmTarget ? nhmTarget.closest( '.nhm-emailgroup' ) : null;
+		if ( nhmGroup ) { nhmGroup.open = true; nhmTarget.scrollIntoView( { block: 'center' } ); }
+	}
 
 	// Media picker (bound on click: wp.media loads late).
 	$( document ).on( 'click', '[data-nhm-media]', function ( e ) {

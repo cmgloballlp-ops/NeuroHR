@@ -447,8 +447,68 @@ class NH_Media {
 	}
 
 	public static function add_meta_boxes() {
-		add_meta_box( 'nh_download', __( 'Template file (types that behave as Template download)', 'neurohr-hub' ), array( __CLASS__, 'render_download_box' ), NH_Post_Types::CPT, 'normal', 'high' );
-		add_meta_box( 'nh_video', __( 'Video (types that behave as Video)', 'neurohr-hub' ), array( __CLASS__, 'render_video_box' ), NH_Post_Types::CPT, 'normal', 'high' );
+		add_meta_box( 'nh_download', __( 'Template file', 'neurohr-hub' ), array( __CLASS__, 'render_download_box' ), NH_Post_Types::CPT, 'normal', 'high' );
+		add_meta_box( 'nh_video', __( 'Video', 'neurohr-hub' ), array( __CLASS__, 'render_video_box' ), NH_Post_Types::CPT, 'normal', 'high' );
+		add_action( 'admin_footer', array( __CLASS__, 'boxes_by_type_script' ) );
+	}
+
+	/**
+	 * 0.17.3: "Template file" shows only when the chosen Resource Type behaves as Template
+	 * download, "Video" only for Video types — and changes at once when the type is changed
+	 * (classic and block editor). A box that already holds a file or link always shows.
+	 */
+	public static function boxes_by_type_script() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || NH_Post_Types::CPT !== $screen->post_type || 'post' !== $screen->base ) {
+			return;
+		}
+		global $post;
+		$id   = $post ? (int) $post->ID : 0;
+		$tax  = get_taxonomy( NH_Post_Types::TAX_TYPE );
+		$cfg  = array(
+			'tax'   => NH_Post_Types::TAX_TYPE,
+			'rest'  => ( $tax && ! empty( $tax->rest_base ) ) ? $tax->rest_base : NH_Post_Types::TAX_TYPE,
+			'boxes' => array(
+				'nh_download' => array(
+					'ids'  => NH_Types::ids_of_kind( 'download' ),
+					'keep' => $id && ( self::get_file( $id ) || get_post_meta( $id, self::LINK_META, true ) ),
+				),
+				'nh_video'    => array(
+					'ids'  => NH_Types::ids_of_kind( 'video' ),
+					'keep' => $id && ( get_post_meta( $id, self::VIDEO_META, true ) || get_post_meta( $id, self::VIDEO_FILE, true ) ),
+				),
+			),
+		);
+		?>
+		<script>
+		( function ( cfg ) {
+			function chosen() {
+				var ids = [];
+				if ( window.wp && wp.data && wp.data.select( 'core/editor' ) && wp.data.select( 'core/editor' ).getEditedPostAttribute ) {
+					ids = wp.data.select( 'core/editor' ).getEditedPostAttribute( cfg.rest ) || [];
+				} else {
+					document.querySelectorAll( 'input[name="tax_input[' + cfg.tax + '][]"]:checked, #' + cfg.tax + 'checklist input:checked' ).forEach( function ( i ) { ids.push( parseInt( i.value, 10 ) ); } );
+				}
+				return ids.map( Number );
+			}
+			function apply() {
+				var ids = chosen();
+				Object.keys( cfg.boxes ).forEach( function ( key ) {
+					var box = document.getElementById( key ), b = cfg.boxes[ key ];
+					if ( ! box ) { return; }
+					var on = b.keep || ids.some( function ( id ) { return b.ids.indexOf( id ) !== -1; } );
+					box.style.display = on ? '' : 'none';
+				} );
+			}
+			apply();
+			document.addEventListener( 'change', function ( e ) { if ( e.target && e.target.name && e.target.name.indexOf( 'tax_input[' + cfg.tax + ']' ) === 0 ) { apply(); } } );
+			if ( window.wp && wp.data && wp.data.subscribe ) {
+				var last = '';
+				wp.data.subscribe( function () { var now = chosen().join( ',' ); if ( now !== last ) { last = now; apply(); } } );
+			}
+		} )( <?php echo wp_json_encode( $cfg ); ?> );
+		</script>
+		<?php
 	}
 
 	public static function render_download_box( $post ) {

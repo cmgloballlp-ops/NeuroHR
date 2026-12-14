@@ -190,24 +190,16 @@ while ( have_posts() ) :
 
 			<?php echo NH_Related::render_sections( $nh_post->ID ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. Hub guides and templates picked for this post. ?>
 
-			<?php
-			$nh_more = get_posts(
-				array(
-					'post_type'      => 'post',
-					'posts_per_page' => 4,
-					'post__not_in'   => array_merge( array( $nh_post->ID ), NH_Lang::siblings( $nh_post->ID ) ),
-					'category__in'   => $nh_cats ? wp_list_pluck( $nh_cats, 'term_id' ) : array(),
-				)
-			);
-			?>
-			<?php if ( $nh_more ) : ?>
-				<section class="nh-related nh-related--news">
-					<h2 class="nh-section__title"><?php esc_html_e( 'More News', 'neurohr-hub' ); ?></h2>
-					<div class="nh-panel nh-rows">
-						<?php foreach ( $nh_more as $nh_item ) : ?>
-							<?php NH_Blog::render_row( $nh_item ); ?>
+			<?php $nh_more = NH_Blog::more_news( $nh_post->ID, 4 ); // Same tags / categories first; phones show 3. ?>
+			<?php if ( $nh_more['posts'] ) : ?>
+				<section class="nh-related nh-related--news nh-more-news">
+					<h2 class="nh-section__title"><?php echo esc_html( $nh_more['related'] ? __( 'Related News', 'neurohr-hub' ) : __( 'More News', 'neurohr-hub' ) ); ?></h2>
+					<div class="nh-panel nh-mrows">
+						<?php foreach ( $nh_more['posts'] as $nh_item ) : ?>
+							<?php NH_Blog::render_more_row( $nh_item ); ?>
 						<?php endforeach; ?>
 					</div>
+					<?php echo NH_Blog::see_all_link( $nh_post->ID ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?>
 				</section>
 			<?php endif; ?>
 		</div>

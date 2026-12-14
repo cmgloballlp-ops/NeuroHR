@@ -1,4 +1,6 @@
-# NeuroHR Knowledge Hub — v0.17.2
+# NeuroHR Knowledge Hub — v0.17.3
+
+**New in 0.17.3:** Related News under news posts (EMPLOYMENT LAWS · 13 Dec 2026, status tag, See All link; 3 on phones, 4 on computers); Template / Video boxes only for those types; save bar on Settings.
 
 **New in 0.17.2:** the Language switch on News and section pages is one capsule **All · EN · 中文** (All = each article once in your language; EN / 中文 = only that language, this page only). Members' language comes from My account (English if never saved) and changes there or in the app's More menu.
 

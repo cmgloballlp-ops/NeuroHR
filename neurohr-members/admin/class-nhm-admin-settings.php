@@ -339,7 +339,7 @@ class NHM_Admin_Settings {
 			echo '<input type="hidden" name="action" value="nhm_save_settings"><input type="hidden" name="tab" value="' . esc_attr( $tab ) . '">';
 			wp_nonce_field( 'nhm_save_settings' );
 			call_user_func( array( __CLASS__, 'tab_' . $tab ) );
-			submit_button();
+			NHM_Admin::savebar();
 			echo '</form>';
 		}
 		echo '</div>';
@@ -602,41 +602,85 @@ class NHM_Admin_Settings {
 		}
 		echo '</section>';
 
+		// 0.7.5: emails in groups that open and close; placeholders inside the editor.
 		$groups = array(
-			'member' => array( __( 'Member Notices', 'neurohr-members' ), 'admin-users' ),
-			'admin'  => array( __( 'Admin Notices', 'neurohr-members' ), 'shield' ),
+			'account' => array( __( 'Account & Login', 'neurohr-members' ), 'admin-users', array( 'welcome', 'verify', 'verify_second', 'reset', 'password_changed', 'email_changed', 'account' ) ),
+			'billing' => array( __( 'Invoices & Payments', 'neurohr-members' ), 'media-spreadsheet', array( 'application', 'invoice', 'payment', 'invoice_due_soon', 'invoice_expired', 'proof_received', 'proof_rejected' ) ),
+			'plan'    => array( __( 'Plan Ending & Renewal', 'neurohr-members' ), 'update', array( 'reminder', 'expired', 'renew_reminder', 'renewed', 'renew_failed', 'renew_final', 'card_expiring' ) ),
+			'company' => array( __( 'Company', 'neurohr-members' ), 'building', array( 'invite', 'joined' ) ),
+			'refund'  => array( __( 'Refunds', 'neurohr-members' ), 'undo', array( 'refund_received', 'refund_approved', 'refund_done', 'refund_rejected' ) ),
+			'admin'   => array( __( 'Emails to You (Admin)', 'neurohr-members' ), 'shield', array() ),
+			'other'   => array( __( 'Other', 'neurohr-members' ), 'email', array() ),
 		);
-		foreach ( $groups as $group => $g ) {
-			echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-' . esc_attr( $g[1] ) . '"></span>' . esc_html( $g[0] ) . '</h2><div class="nhm-emaillist">';
-			foreach ( NHM_Emails::registry() as $key => $e ) {
-				if ( $e['group'] !== $group ) {
-					continue;
+		$by = array();
+		foreach ( NHM_Emails::registry() as $key => $e ) {
+			$g = 'admin' === $e['group'] ? 'admin' : 'other';
+			foreach ( $groups as $gk => $gv ) {
+				if ( in_array( $key, $gv[2], true ) ) {
+					$g = $gk;
+					break;
 				}
+			}
+			$by[ $g ][ $key ] = $e;
+		}
+		echo '<section class="nhm-admin-card nhm-admin-card--flush nhm-emailgroups">';
+		echo '<div class="nhm-emailgroups__head"><h2><span class="dashicons dashicons-email-alt"></span>' . esc_html__( 'Emails', 'neurohr-members' ) . '</h2>';
+		echo '<span><button type="button" class="button-link" data-nhm-groups="open">' . esc_html__( 'Open all', 'neurohr-members' ) . '</button> · <button type="button" class="button-link" data-nhm-groups="close">' . esc_html__( 'Close all', 'neurohr-members' ) . '</button></span></div>';
+		foreach ( $groups as $gk => $g ) {
+			if ( empty( $by[ $gk ] ) ) {
+				continue;
+			}
+			$off = 0;
+			$edited = 0;
+			foreach ( $by[ $gk ] as $key => $e ) {
+				$tpl     = NHM_Emails::template( $key );
+				$off    += $tpl['on'] ? 0 : 1;
+				$edited += $tpl['customised'] ? 1 : 0;
+			}
+			/* translators: %d: number of emails */
+			$sum = sprintf( _n( '%d email', '%d emails', count( $by[ $gk ] ), 'neurohr-members' ), count( $by[ $gk ] ) );
+			if ( $off ) {
+				/* translators: %d: emails switched off */
+				$sum .= ' · ' . sprintf( __( '%d off', 'neurohr-members' ), $off );
+			}
+			if ( $edited ) {
+				/* translators: %d: emails with own text */
+				$sum .= ' · ' . sprintf( __( '%d edited', 'neurohr-members' ), $edited );
+			}
+			echo '<details class="nhm-emailgroup" id="nhm-emails-' . esc_attr( $gk ) . '"><summary><span class="dashicons dashicons-' . esc_attr( $g[1] ) . '"></span><strong>' . esc_html( $g[0] ) . '</strong><span class="nhm-emailgroup__sum">' . esc_html( $sum ) . '</span></summary><div class="nhm-emaillist">';
+			foreach ( $by[ $gk ] as $key => $e ) {
 				$tpl   = NHM_Emails::template( $key );
 				$test  = wp_nonce_url( admin_url( 'admin-post.php?action=nhm_test_email&key=' . $key ), 'nhm_test_email' );
 				$reset = wp_nonce_url( admin_url( 'admin-post.php?action=nhm_reset_email&key=' . $key ), 'nhm_reset_email' );
 				echo '<div class="nhm-email" id="nhm-email-' . esc_attr( $key ) . '"><div class="nhm-email__row">';
-				echo '<label class="nhm-email__on"><input type="hidden" name="' . esc_attr( self::name( 'email_' . $key . '_on' ) ) . '" value="0"><input type="checkbox" name="' . esc_attr( self::name( 'email_' . $key . '_on' ) ) . '" value="1"' . checked( $tpl['on'], true, false ) . '> ' . esc_html__( 'Send', 'neurohr-members' ) . ' <strong>' . esc_html( $e['title'] ) . '</strong></label>';
-				echo '<span class="dashicons dashicons-info-outline nhm-email__info" title="' . esc_attr( $e['info'] ) . '"></span>';
+				echo '<label class="nhm-email__on"><input type="hidden" name="' . esc_attr( self::name( 'email_' . $key . '_on' ) ) . '" value="0"><input type="checkbox" name="' . esc_attr( self::name( 'email_' . $key . '_on' ) ) . '" value="1"' . checked( $tpl['on'], true, false ) . '> <strong>' . esc_html( $e['title'] ) . '</strong><span class="nhm-email__when">' . esc_html( $e['info'] ) . '</span></label>';
 				if ( $tpl['customised'] ) {
 					echo '<span class="nhm-pill">' . esc_html__( 'edited', 'neurohr-members' ) . '</span>';
 				}
 				echo '<span class="nhm-email__buttons"><button type="button" class="button" data-nhm-toggle="nhm-email-edit-' . esc_attr( $key ) . '">' . esc_html__( 'Edit', 'neurohr-members' ) . '</button> ';
 				echo '<a class="button" href="' . esc_url( $test ) . '">' . esc_html__( 'Send Test', 'neurohr-members' ) . '</a> ';
-				echo '<a class="button" href="' . esc_url( $reset ) . '" data-nhm-confirm="' . esc_attr__( 'Put the default subject and text back?', 'neurohr-members' ) . '">' . esc_html__( 'Reset to Default', 'neurohr-members' ) . '</a></span></div>';
+				echo '<a class="button-link nhm-email__reset" href="' . esc_url( $reset ) . '" data-nhm-confirm="' . esc_attr__( 'Put the default subject and text back?', 'neurohr-members' ) . '">' . esc_html__( 'Reset', 'neurohr-members' ) . '</a></span></div>';
 				echo '<div class="nhm-email__edit" id="nhm-email-edit-' . esc_attr( $key ) . '" hidden>';
-				echo '<p class="description">' . esc_html( $e['info'] ) . '</p>';
 				echo '<p class="nhm-field"><label>' . esc_html__( 'Subject', 'neurohr-members' ) . '</label><input type="text" name="' . esc_attr( self::name( 'email_' . $key . '_subj' ) ) . '" value="' . esc_attr( $tpl['subj'] ) . '"></p>';
 				echo '<p class="nhm-field"><label>' . esc_html__( 'Text', 'neurohr-members' ) . '</label><textarea rows="10" name="' . esc_attr( self::name( 'email_' . $key . '_body' ) ) . '">' . esc_textarea( $tpl['body'] ) . '</textarea></p>';
+				echo '<div class="nhm-email__ph" data-nhm-ph></div>';
 				echo '</div></div>';
 			}
-			echo '</div></section>';
+			echo '</div></details>';
 		}
-		echo '<section class="nhm-admin-card"><h2>' . esc_html__( 'Placeholders', 'neurohr-members' ) . '</h2><table class="nhm-admin-table"><tbody>';
+		echo '<p class="description nhm-emailgroups__foot">' . esc_html__( 'Save before sending a test. Tests use example values. Invoice emails attach a sample invoice PDF.', 'neurohr-members' ) . '</p></section>';
+
+		// Placeholders: copied into an email's editor when it opens (click one to add it to the text).
+		echo '<template id="nhm-ph-tpl"><p class="nhm-email__phtitle">' . esc_html__( 'Placeholders — click to add at the cursor:', 'neurohr-members' ) . '</p><div class="nhm-email__chips">';
+		foreach ( NHM_Emails::placeholders() as $ph => $desc ) {
+			echo '<button type="button" class="nhm-chip" data-nhm-ph-code="' . esc_attr( $ph ) . '" title="' . esc_attr( $desc ) . '">' . esc_html( $ph ) . '</button>';
+		}
+		echo '</div></template>';
+		echo '<details class="nhm-admin-card nhm-phall"><summary><strong>' . esc_html__( 'What each placeholder means', 'neurohr-members' ) . '</strong></summary><table class="nhm-admin-table"><tbody>';
 		foreach ( NHM_Emails::placeholders() as $ph => $desc ) {
 			echo '<tr><td><code>' . esc_html( $ph ) . '</code></td><td>' . esc_html( $desc ) . '</td></tr>';
 		}
-		echo '</tbody></table><p class="description">' . esc_html__( 'Save before sending a test. Tests use example values. Invoice emails attach a sample invoice PDF.', 'neurohr-members' ) . '</p></section>';
+		echo '</tbody></table></details>';
 	}
 
 	private static function tab_business() {
