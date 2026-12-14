@@ -214,4 +214,15 @@ class NHM_Admin {
 		}
 		echo '</p></div></div>';
 	}
+
+	/** 0.7.5: Save button in a bar that stays at the bottom of the screen; "Unsaved changes" when something changed. */
+	public static function savebar( $label = '' ) {
+		static $script = false;
+		echo '<div class="nhm-savebar" data-savebar><span class="nhm-savebar__note" data-dirty hidden>' . esc_html__( 'You have unsaved changes', 'neurohr-members' ) . '</span>';
+		echo '<button type="submit" class="button button-primary">' . esc_html( $label ? $label : __( 'Save Changes', 'neurohr-members' ) ) . '</button></div>';
+		if ( ! $script ) {
+			$script = true;
+			echo '<script>' . "\n( function () {\n	document.querySelectorAll( '[data-savebar]' ).forEach( function ( bar ) {\n		var form = bar.closest( 'form' ), note = bar.querySelector( '[data-dirty]' ), dirty = false;\n		if ( ! form ) { return; }\n		function mark() { if ( dirty ) { return; } dirty = true; bar.classList.add( 'is-dirty' ); if ( note ) { note.hidden = false; } }\n		form.addEventListener( 'input', mark );\n		form.addEventListener( 'change', mark );\n		form.addEventListener( 'submit', function () { dirty = false; } );\n		window.addEventListener( 'beforeunload', function ( e ) { if ( dirty ) { e.preventDefault(); e.returnValue = ''; } } );\n	} );\n} )();\n" . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed script.
+		}
+	}
 }

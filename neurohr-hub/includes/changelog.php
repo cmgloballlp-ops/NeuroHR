@@ -9,6 +9,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.17.5' => array(
+		'date'    => '14 Dec 2026',
+		'changes' => array(
+			'"X min read" counts Chinese too: English 200 words a minute, Chinese 400 characters a minute, mixed text both. Before, Chinese characters were not counted, so 中文 articles showed too few minutes.',
+		),
+	),
+	'0.17.4' => array(
+		'date'    => '14 Dec 2026',
+		'changes' => array(
+			'Addresses of translations: a 中文 version gets the English address + "-zh" (…/can-an-employer-…-malaysia-zh/), set when you click "+ Create 中文 version" and kept when you translate the title. No more %E9%9B%87… or "-2".',
+			'Existing translations: the Language & translations box shows the suggested address with a "Use …-zh" button, and the Resources / Posts list has the bulk action "Fix translation addresses". The old address keeps opening the page.',
+			'Language & translations box: the "Creates a draft copy…" note is hidden when every language already exists.',
+		),
+	),
+	'0.17.3' => array(
+		'date'    => '14 Dec 2026',
+		'changes' => array(
+			'Under a news post: "Related News" (same tags or categories first, filled up with the newest of the last 12 months; "More News" when none is related). Each row: EMPLOYMENT LAWS · 13 Dec 2026, a Coming into force / In force tag, the title and two lines. Skips the other languages of this post, posts with a newer update, and events (e.g. a holiday) more than 30 days past. "See All Employment Laws News →" under the list. Phones show 3, computers 4.',
+			'Resource editor: "Template file" shows only for Template download types and "Video" only for Video types, and changes as soon as the type is changed (a box that already has a file or link always shows).',
+			'Settings → Languages: the text now says what the defaults do (only for visitors who are not logged in; members use their own Content Language).',
+			'Settings and Sections: the Save button stays at the bottom of the screen and says "You have unsaved changes"; leaving the page with unsaved changes asks first.',
+		),
+	),
 	'0.17.2' => array(
 		'date'    => '2026-12-14',
 		'changes' => array(

@@ -272,6 +272,127 @@ class NH_Blog {
 		<?php
 	}
 
+	/* ---------- Under a news post: Related News / More News (0.17.3) ---------- */
+
+	/**
+	 * Up to $count news posts for the bottom of $post_id: same tags or categories first,
+	 * then the newest. Skips this post and its other languages, posts with a newer update,
+	 * and events (e.g. a holiday announcement) more than 30 days past.
+	 * Returns array( 'posts' => WP_Post[], 'related' => bool ).
+	 */
+	public static function more_news( $post_id, $count = 4 ) {
+		$skip    = array_merge( array( (int) $post_id ), array_map( 'intval', NH_Lang::siblings( $post_id ) ) );
+		$default = (int) get_option( 'default_category' );
+		$cats    = array_values( array_diff( wp_get_post_categories( $post_id ), array( $default ) ) );
+		$tags    = wp_get_post_tags( $post_id, array( 'fields' => 'ids' ) );
+		$base    = array(
+			'post_type'           => 'post',
+			'post_status'         => 'publish',
+			'posts_per_page'      => 20,
+			'post__not_in'        => $skip,
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+		);
+		$score = array();
+		$found = array();
+		foreach ( array( 'tag__in' => array( $tags, 2 ), 'category__in' => array( $cats, 1 ) ) as $arg => $pair ) {
+			if ( ! $pair[0] ) {
+				continue;
+			}
+			foreach ( get_posts( $base + array( $arg => $pair[0] ) ) as $p ) {
+				$found[ $p->ID ] = $p;
+				$score[ $p->ID ] = ( $score[ $p->ID ] ?? 0 ) + $pair[1];
+			}
+		}
+		$found = array_filter( $found, array( __CLASS__, 'still_useful' ) );
+		uasort(
+			$found,
+			function ( $a, $b ) use ( $score ) {
+				return ( $score[ $b->ID ] <=> $score[ $a->ID ] ) ?: strcmp( $b->post_date, $a->post_date );
+			}
+		);
+		$out     = array_slice( array_values( $found ), 0, $count );
+		$related = (bool) $out;
+		if ( count( $out ) < $count ) { // Fill up with the newest news of the last 12 months.
+			$have = array_merge( $skip, wp_list_pluck( $out, 'ID' ) );
+			$more = get_posts( array_merge( $base, array( 'post__not_in' => $have, 'date_query' => array( array( 'after' => '12 months ago' ) ) ) ) );
+			foreach ( array_filter( $more, array( __CLASS__, 'still_useful' ) ) as $p ) {
+				if ( count( $out ) >= $count ) {
+					break;
+				}
+				$out[] = $p;
+			}
+		}
+		return array( 'posts' => $out, 'related' => $related );
+	}
+
+	/** Not replaced by a newer update, and not an event long past. */
+	public static function still_useful( $post ) {
+		$post = get_post( $post );
+		if ( ! $post || self::newer( $post->ID ) ) {
+			return false;
+		}
+		$date   = class_exists( 'NH_News' ) ? NH_News::effective( $post->ID ) : '';
+		$status = class_exists( 'NH_News' ) ? NH_News::status( $post->ID ) : '';
+		if ( $date && ! in_array( $status, array( 'coming', 'inforce' ), true ) ) {
+			$cut = gmdate( 'Y-m-d', strtotime( current_time( 'Y-m-d' ) . ' -30 days' ) );
+			if ( $date < $cut ) {
+				return false; // e.g. a public holiday announced for a day long past.
+			}
+		}
+		return true;
+	}
+
+	/** "See All Employment Laws News →" for the post's main category (else all news). */
+	public static function see_all_link( $post_id ) {
+		$default = (int) get_option( 'default_category' );
+		$cat     = null;
+		foreach ( get_the_category( $post_id ) as $c ) {
+			if ( (int) $c->term_id !== $default ) {
+				$cat = $c;
+				break;
+			}
+		}
+		if ( $cat ) {
+			$name  = $cat->name;
+			$label = preg_match( '/\bnews\b/i', $name )
+				/* translators: %s: category name that already says "News" */
+				? sprintf( __( 'See All %s', 'neurohr-hub' ), $name )
+				/* translators: %s: category name, e.g. Employment Laws */
+				: sprintf( __( 'See All %s News', 'neurohr-hub' ), $name );
+			$url   = get_category_link( $cat );
+		} else {
+			/* translators: %s: name of the news section */
+			$label = sprintf( __( 'See All %s', 'neurohr-hub' ), self::label() );
+			$url   = self::news_url();
+		}
+		return '<a class="nh-more-news__all" href="' . esc_url( $url ) . '">' . esc_html( $label ) . ' <span aria-hidden="true">→</span></a>';
+	}
+
+	/** One row: "EMPLOYMENT LAWS · 13 Dec 2026" + status chip, title, short text. */
+	public static function render_more_row( $post ) {
+		$post    = get_post( $post );
+		$default = (int) get_option( 'default_category' );
+		$cat     = '';
+		foreach ( get_the_category( $post->ID ) as $c ) {
+			if ( (int) $c->term_id !== $default ) {
+				$cat = $c->name;
+				break;
+			}
+		}
+		$chip = class_exists( 'NH_News' ) ? NH_News::chip_html( $post->ID ) : '';
+		?>
+		<a class="nh-mrow" href="<?php echo esc_url( get_permalink( $post ) ); ?>">
+			<span class="nh-mrow__main">
+				<span class="nh-mrow__kicker"><?php if ( $cat ) : ?><span class="nh-mrow__cat"><?php echo esc_html( $cat ); ?></span><span class="nh-mrow__dot" aria-hidden="true"> · </span><?php endif; ?><time datetime="<?php echo esc_attr( get_the_date( 'Y-m-d', $post ) ); ?>"><?php echo esc_html( get_the_date( 'j M Y', $post ) ); ?></time><?php echo $chip ? ' ' . $chip : ''; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?></span>
+				<span class="nh-mrow__title"><?php echo esc_html( get_the_title( $post ) ); ?></span>
+				<span class="nh-mrow__excerpt"><?php echo esc_html( nh_hub_excerpt( $post, 26 ) ); ?></span>
+			</span>
+			<svg class="nh-mrow__arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+		</a>
+		<?php
+	}
+
 	/* ---------- A newer post on the same subject ---------- */
 
 	public static function newer( $post_id ) {

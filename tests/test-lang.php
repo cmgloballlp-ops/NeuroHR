@@ -117,6 +117,38 @@ $_GET = array(); reset_lang();
 $r = NH_Lang::search_results( array( 10, 20 ), $q );
 ok( array( 11, 20 ) === $r, 'search on All: both, in the reader\'s language' );
 
+// 0.17.4: translation addresses = English address + "-zh".
+$GLOBALS['PO'] = array(
+	30 => (object) array( 'ID' => 30, 'post_type' => 'nh_resource', 'post_name' => 'can-an-employer-dismiss-malaysia', 'post_title' => 'Can an Employer Dismiss', 'post_status' => 'publish' ),
+	31 => (object) array( 'ID' => 31, 'post_type' => 'nh_resource', 'post_name' => 'can-an-employer-dismiss-malaysia-2', 'post_title' => '雇主能否', 'post_status' => 'publish' ),
+	32 => (object) array( 'ID' => 32, 'post_type' => 'nh_resource', 'post_name' => '%e9%9b%87%e4%b8%bb', 'post_title' => '雇主', 'post_status' => 'publish' ),
+);
+$GLOBALS['postmeta'][30] = array( '_nh_lang' => 'en', '_nh_tr' => 30 );
+$GLOBALS['postmeta'][31] = array( '_nh_lang' => 'zh', '_nh_tr' => 30 );
+$GLOBALS['postmeta'][32] = array( '_nh_lang' => 'zh', '_nh_tr' => 32 );
+$GLOBALS['updated'] = array();
+if ( ! function_exists( 'get_post' ) ) { function get_post( $p ) { return is_object( $p ) ? $p : ( $GLOBALS['PO'][ (int) $p ] ?? null ); } }
+if ( ! function_exists( 'wp_update_post' ) ) { function wp_update_post( $a ) { $GLOBALS['updated'][ $a['ID'] ] = $a['post_name']; $GLOBALS['PO'][ $a['ID'] ]->post_name = $a['post_name']; return $a['ID']; } }
+if ( ! function_exists( 'get_posts' ) ) { function get_posts( $a ) { $o = array(); foreach ( $GLOBALS['PO'] as $p ) { if ( in_array( $p->ID, $a['post__not_in'] ?? array(), true ) ) { continue; } if ( isset( $a['meta_key'] ) && (string) ( $GLOBALS['postmeta'][ $p->ID ][ $a['meta_key'] ] ?? '' ) !== (string) $a['meta_value'] ) { continue; } $o[] = 'ids' === ( $a['fields'] ?? '' ) ? $p->ID : $p; } return $o; } }
+add_user( 7, 'm@n.my', 'Member', array( 'edit_post' ) );
+ok( 'can-an-employer-dismiss-malaysia-zh' === NH_Lang::suggested_slug( 31 ), '中文 version: English address + -zh (got ' . NH_Lang::suggested_slug( 31 ) . ')' );
+ok( '' === NH_Lang::suggested_slug( 30 ), 'English version: no suggestion' );
+ok( '' === NH_Lang::suggested_slug( 32 ), 'not linked to an English version: no suggestion' );
+$fixed = NH_Lang::fix_url( 31 );
+ok( ( $GLOBALS['updated'][31] ?? '' ) === 'can-an-employer-dismiss-malaysia-zh', 'Use …-zh changes the address' );
+ok( '' === NH_Lang::suggested_slug( 31 ) || 'can-an-employer-dismiss-malaysia-zh' === $GLOBALS['PO'][31]->post_name, 'after fixing: matches' );
+ok( false === NH_Lang::fix_url( 31 ), 'already right: nothing to do' );
+$src = file_get_contents( $argv[1] . '/neurohr-hub/includes/class-nh-lang.php' );
+ok( false !== strpos( $src, "self::base_slug( \$post ) . '-' . \$lang" ), 'new 中文 version gets …-zh when created' );
+
+// 0.17.5: "min read" counts Chinese characters.
+if ( ! function_exists( 'strip_shortcodes' ) ) { function strip_shortcodes( $t ) { return $t; } }
+if ( ! function_exists( 'wp_strip_all_tags' ) ) { function wp_strip_all_tags( $t ) { return strip_tags( $t ); } }
+require_once $argv[1] . '/neurohr-hub/includes/class-nh-toc.php';
+ok( 5 === NH_Toc::minutes_for( '<p>' . str_repeat( 'Employers must report job vacancies to PERKESO within thirty days. ', 100 ) . '</p>' ), 'English: 1000 words = 5 min' );
+ok( 4 === NH_Toc::minutes_for( '<p>' . str_repeat( '马来西亚雇主须向社险机构通报职位空缺，违规最高罚款五千令吉。', 50 ) . '</p>' ), 'Chinese: about 1450 characters = 4 min (was 1)' );
+ok( 1 === NH_Toc::minutes_for( '<p>雇主须向 PERKESO 通报</p>' ), 'short: 1 min' );
+
 // Members: Content Language.
 $src = file_get_contents( $argv[1] . '/neurohr-members/includes/class-nhm-account.php' );
 ok( false === strpos( $src, 'Saved for later' ) && false !== strpos( $src, "'Content Language'" ), 'Preferences: new note and label' );

@@ -119,3 +119,10 @@ a.nh-dash__tile:hover { border-color: #f47b20; color: #1d2327; box-shadow: 0 4px
 .nh-muted { color: #c3c4c7; }
 .nh-due { color: #b32d2e; }
 .post-type-nh_resource .column-nh_reviewed { width: 100px; }
+
+/* Save bar: stays at the bottom of the screen; says when something changed. */
+.nh-savebar { position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin: 18px 0 0; padding: 12px 18px; background: rgba(255,255,255,.96); border: 1px solid #e4e6eb; border-radius: 10px 10px 0 0; box-shadow: 0 -4px 14px rgba(0,0,0,.06); backdrop-filter: blur(4px); }
+.nh-savebar__note { margin-right: auto; color: #8a4b08; font-weight: 600; }
+.nh-savebar__note::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #ef7f34; vertical-align: 1px; }
+.nh-savebar .button-primary { min-height: 34px; padding: 0 22px; font-size: 14px; }
+.nh-savebar.is-dirty { border-color: #f3c49c; }

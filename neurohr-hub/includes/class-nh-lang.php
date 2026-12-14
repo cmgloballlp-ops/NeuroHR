@@ -54,6 +54,7 @@ class NH_Lang {
 		}
 		if ( is_admin() ) {
 			add_action( 'admin_post_nh_hub_new_translation', array( __CLASS__, 'new_translation' ) );
+			add_action( 'admin_post_nh_hub_fix_url', array( __CLASS__, 'fix_url_action' ) );
 			add_action( 'admin_notices', array( __CLASS__, 'notice' ) );
 			add_action( 'restrict_manage_posts', array( __CLASS__, 'list_filter' ), 20, 2 );
 			add_action( 'pre_get_posts', array( __CLASS__, 'admin_filter' ) );
@@ -62,6 +63,8 @@ class NH_Lang {
 				add_action( 'save_post_' . $type, array( __CLASS__, 'save' ), 8, 2 );
 				add_filter( 'manage_' . $type . '_posts_columns', array( __CLASS__, 'add_column' ), 30 );
 				add_action( 'manage_' . $type . '_posts_custom_column', array( __CLASS__, 'render_column' ), 10, 2 );
+				add_filter( 'bulk_actions-edit-' . $type, array( __CLASS__, 'bulk_action_add' ) );
+				add_filter( 'handle_bulk_actions-edit-' . $type, array( __CLASS__, 'bulk_action_run' ), 10, 3 );
 			}
 		}
 	}
@@ -680,6 +683,16 @@ class NH_Lang {
 						<?php echo 'publish' !== $m->post_status ? '<span class="description">(' . esc_html( $m->post_status ) . ')</span>' : ''; ?></li>
 				<?php endforeach; ?>
 			</ul>
+			<?php
+			$nh_want = self::suggested_slug( $post );
+			if ( '' !== $nh_want && $nh_want !== $post->post_name && 'auto-draft' !== $post->post_status ) :
+				?>
+				<div class="nh-lang-url" style="margin:0 0 10px;padding:8px 10px;border-radius:6px;background:#fff8ee;border:1px solid #f3d3ad">
+					<p style="margin:0 0 6px"><?php esc_html_e( 'Suggested address (English address + language):', 'neurohr-hub' ); ?><br><code style="word-break:break-all">…/<?php echo esc_html( $nh_want ); ?>/</code></p>
+					<a class="button button-small" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=nh_hub_fix_url&post=' . $post->ID ), 'nh_hub_fix_url_' . $post->ID ) ); ?>" data-nh-fix-url><?php echo esc_html( sprintf( /* translators: %s: end of the address, e.g. -zh */ __( 'Use …-%s', 'neurohr-hub' ), $current ) ); ?></a>
+					<p class="description" style="margin:6px 0 0"><?php esc_html_e( 'Save your changes first. The old address keeps working.', 'neurohr-hub' ); ?></p>
+				</div>
+			<?php endif; ?>
 			<p><label><input type="checkbox" name="nh_tr_unlink" value="1"> <?php echo esc_html( $is_news ? __( 'Unlink this post from its translations', 'neurohr-hub' ) : __( 'Unlink this resource from its translations', 'neurohr-hub' ) ); ?></label></p>
 		<?php else : ?>
 			<p><label for="nh-tr-of"><?php esc_html_e( 'This is a translation of (search a title):', 'neurohr-hub' ); ?></label>
@@ -693,7 +706,9 @@ class NH_Lang {
 			<?php
 			$have = array_map( array( __CLASS__, 'of_post' ), $members );
 			$have[] = $current;
+			$nh_missing = array_diff( array_keys( self::enabled() ), $have );
 			?>
+			<?php if ( $nh_missing ) : // Nothing left to create: no button, no text. ?>
 			<p>
 				<?php foreach ( self::enabled() as $code => $info ) : ?>
 					<?php if ( ! in_array( $code, $have, true ) ) : ?>
@@ -707,6 +722,7 @@ class NH_Lang {
 				<?php endforeach; ?>
 			</p>
 			<p class="description"><?php echo esc_html( $is_news ? __( 'Creates a draft copy (same categories, tags, picture and news details) linked as a translation, for you to translate.', 'neurohr-hub' ) : __( 'Creates a draft copy (same type, topics, tags, level and picture) linked as a translation, for you to translate.', 'neurohr-hub' ) ); ?></p>
+			<?php endif; ?>
 		<?php endif; ?>
 
 		<?php if ( ! $members ) : ?>
@@ -798,7 +814,106 @@ class NH_Lang {
 		return '';
 	}
 
+	/* ---------- Addresses of translations: English address + "-zh" (0.17.4) ---------- */
+
+	/** The English version of $post's group (any status), or null. */
+	public static function english_of( $post ) {
+		$post = get_post( $post );
+		if ( ! $post ) {
+			return null;
+		}
+		$group = self::group_of( $post );
+		if ( ! $group ) {
+			return null;
+		}
+		$ids = get_posts(
+			array(
+				'post_type'      => $post->post_type,
+				'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+				'posts_per_page' => 10,
+				'post__not_in'   => array( $post->ID ),
+				'meta_key'       => self::GROUP, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'meta_value'     => (string) $group, // phpcs:ignore WordPress.DB.SlowDBQuery
+				'nh_all_langs'   => true,
+				'fields'         => 'ids',
+			)
+		);
+		foreach ( $ids as $id ) {
+			if ( 'en' === self::of_post( $id ) ) {
+				return get_post( $id );
+			}
+		}
+		return null;
+	}
+
+	/** English address of a post: its slug, or one made from its title. */
+	private static function base_slug( $post ) {
+		$slug = (string) $post->post_name;
+		if ( '' === $slug || preg_match( '/%[0-9a-f]{2}/i', $slug ) ) {
+			$slug = sanitize_title( $post->post_title );
+		}
+		return $slug;
+	}
+
+	/** The address a translation should have ("…-malaysia-zh"), or '' (English, or no English version). */
+	public static function suggested_slug( $post ) {
+		$post = get_post( $post );
+		if ( ! $post ) {
+			return '';
+		}
+		$lang = self::of_post( $post );
+		if ( 'en' === $lang ) {
+			return '';
+		}
+		$en = self::english_of( $post );
+		if ( ! $en ) {
+			return '';
+		}
+		$base = self::base_slug( $en );
+		return '' !== $base ? $base . '-' . $lang : '';
+	}
+
+	/** Gives $post its suggested address. The old address keeps working (WordPress remembers it). */
+	public static function fix_url( $post ) {
+		$post = get_post( $post );
+		$want = $post ? self::suggested_slug( $post ) : '';
+		if ( '' === $want || $want === $post->post_name || ! current_user_can( 'edit_post', $post->ID ) ) {
+			return false;
+		}
+		$done = wp_update_post( array( 'ID' => $post->ID, 'post_name' => $want ), true );
+		return $done && ! is_wp_error( $done );
+	}
+
+	public static function fix_url_action() {
+		$id = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0;
+		check_admin_referer( 'nh_hub_fix_url_' . $id );
+		self::fix_url( $id );
+		wp_safe_redirect( get_edit_post_link( $id, 'raw' ) );
+		exit;
+	}
+
+	public static function bulk_action_add( $actions ) {
+		$actions['nh_fix_urls'] = __( 'Fix translation addresses (English address + -zh)', 'neurohr-hub' );
+		return $actions;
+	}
+
+	public static function bulk_action_run( $redirect, $action, $ids ) {
+		if ( 'nh_fix_urls' !== $action ) {
+			return $redirect;
+		}
+		$n = 0;
+		foreach ( (array) $ids as $id ) {
+			$n += self::fix_url( (int) $id ) ? 1 : 0;
+		}
+		return add_query_arg( 'nh_urls_fixed', $n, $redirect );
+	}
+
 	public static function notice() {
+		if ( isset( $_GET['nh_urls_fixed'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- message only.
+			$n = absint( $_GET['nh_urls_fixed'] ); // phpcs:ignore WordPress.Security.NonceVerification
+			/* translators: %d: number of addresses changed */
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sprintf( _n( '%d address changed. The old address still opens the page.', '%d addresses changed. The old addresses still open the pages.', $n, 'neurohr-hub' ), $n ) ) . ( 0 === $n ? ' ' . esc_html__( 'Only translations (not English) that are linked to an English version are changed.', 'neurohr-hub' ) : '' ) . '</p></div>';
+		}
 		$error = get_transient( 'nh_lang_error_' . get_current_user_id() );
 		if ( $error ) {
 			delete_transient( 'nh_lang_error_' . get_current_user_id() );
@@ -828,6 +943,8 @@ class NH_Lang {
 				'post_excerpt' => $post->post_excerpt,
 				'menu_order'   => $post->menu_order,
 				'post_author'  => get_current_user_id(),
+				// 0.17.4: "…-malaysia-zh" from the English address, kept when the title is translated.
+				'post_name'    => ( 'en' !== $lang && 'en' === self::of_post( $post ) && '' !== self::base_slug( $post ) ) ? self::base_slug( $post ) . '-' . $lang : '',
 			),
 			true
 		);

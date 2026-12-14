@@ -8,6 +8,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.7.5' => array(
+		'date'  => '14 Dec 2026',
+		'items' => array(
+			'Settings → Emails: the 38 emails are in groups that open and close (Account & Login, Invoices & Payments, Plan Ending & Renewal, Company, Refunds, Emails to You), each with how many are off or edited. When each email is sent is written under its name. In the editor, placeholders are buttons that go in at the cursor; the full list with meanings is at the bottom, closed.',
+			'Settings: the Save button stays at the bottom of the screen and says "You have unsaved changes"; leaving the page with unsaved changes asks first.',
+		),
+	),
 	'0.7.4' => array(
 		'date'  => '14 Dec 2026',
 		'items' => array(
