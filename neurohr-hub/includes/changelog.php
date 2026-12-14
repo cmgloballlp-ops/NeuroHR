@@ -9,6 +9,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.17.4' => array(
+		'date'    => '14 Dec 2026',
+		'changes' => array(
+			'Addresses of translations: a 中文 version gets the English address + "-zh" (…/can-an-employer-…-malaysia-zh/), set when you click "+ Create 中文 version" and kept when you translate the title. No more %E9%9B%87… or "-2".',
+			'Existing translations: the Language & translations box shows the suggested address with a "Use …-zh" button, and the Resources / Posts list has the bulk action "Fix translation addresses". The old address keeps opening the page.',
+			'Language & translations box: the "Creates a draft copy…" note is hidden when every language already exists.',
+		),
+	),
 	'0.17.3' => array(
 		'date'    => '14 Dec 2026',
 		'changes' => array(

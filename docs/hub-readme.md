@@ -1,4 +1,6 @@
-# NeuroHR Knowledge Hub — v0.17.3
+# NeuroHR Knowledge Hub — v0.17.4
+
+**New in 0.17.4:** a 中文 version's address is the English address + "-zh"; existing ones: "Use …-zh" in the Language box or the bulk action "Fix translation addresses" (old addresses keep working).
 
 **New in 0.17.3:** Related News under news posts (EMPLOYMENT LAWS · 13 Dec 2026, status tag, See All link; 3 on phones, 4 on computers); Template / Video boxes only for those types; save bar on Settings.
 
