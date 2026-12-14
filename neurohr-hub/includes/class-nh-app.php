@@ -152,6 +152,7 @@ class NH_App {
 				'strings' => array(
 					'saved'   => __( 'Saved', 'neurohr-hub' ),
 					'removed' => __( 'Removed from Saved', 'neurohr-hub' ),
+					'undo'    => __( 'Undo', 'neurohr-hub' ),
 					'copied'  => __( 'Link copied', 'neurohr-hub' ),
 				),
 			)

@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.18.2' => array(
+		'date'    => '14 Dec 2026',
+		'changes' => array(
+			'Saved page: each item shows "HR NEWS & UPDATE · 13 Dec 2026" (news no longer labelled HR Insights), the title over the full width, and a small bookmark and share. Removing shows "Removed from Saved · Undo" for 5 seconds. "3 saved" at the top; with 4 or more items of different kinds, chips to show one kind (All · HR News · HR Insights …).',
+		),
+	),
 	'0.18.1' => array(
 		'date'    => '14 Dec 2026',
 		'changes' => array(

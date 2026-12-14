@@ -305,6 +305,21 @@
 	body.nha-app .nh-tplbar__btn.is-locked { background: #3a4255; }
 	body.nha-app .nh-single { padding-bottom: 90px; }
 	body.nha-app .nh-saved-row .nh-actions { margin-right: 0; }
+	/* 0.1.6 (Hub 0.18.2): Saved — no second "Saved" title (the top bar has it); rows use the full width. */
+	body.nha-app .nh-section--saved .nh-list-head__title { display: none !important; }
+	body.nha-app .nh-section--saved .nh-list-head { margin: 0 0 14px !important; }
+	body.nha-app .nh-section--saved .nh-list-head__meta { font-size: 13px !important; color: var(--nha-mut) !important; }
+	body.nha-app .nh-saved-filter { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 14px; padding: 0 16px; scrollbar-width: none; }
+	body.nha-app .nh-saved-filter::-webkit-scrollbar { display: none; }
+	body.nha-app .nh-saved-filter button { flex: none; font-size: 12.5px; padding: 7px 13px; }
+	body.nha-app .nh-srows { border-radius: 20px !important; border: 0 !important; box-shadow: 0 8px 22px rgba(80,50,20,.05) !important; }
+	body.nha-app .nh-srow { padding: 14px 14px 14px 16px; gap: 10px; }
+	body.nha-app .nh-srow__t { font-size: 15px; line-height: 1.38; }
+	body.nha-app .nh-srow .nh-imeta { font-size: 11px; }
+	body.nha-app .nh-srow .nh-actions { gap: 4px; }
+	body.nha-app .nh-hub .nh-srow .nh-iconbtn { width: 32px; height: 32px; border-radius: 10px; }
+	body.nha-app .nh-hub .nh-srow .nh-iconbtn svg { width: 16px; height: 16px; }
+	body.nha-app .nh-srow__undo { padding: 0 16px; font-size: 13px; }
 }
 body.nha-app .nh-tplbar { font-family: inherit; }
 @media (max-width: 768px) {

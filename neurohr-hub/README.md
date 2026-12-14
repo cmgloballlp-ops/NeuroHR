@@ -1,4 +1,4 @@
-# NeuroHR Knowledge Hub — v0.18.1
+# NeuroHR Knowledge Hub — v0.18.2
 
 **New in 0.18:** new section homes — stats line, search + All · EN · 中文 on one row, Latest (3 cards), Browse by Topic (masonry, icons by topic name), a simple list under 6 items, templates with file type and Download, Coming Soon for empty sections.
 

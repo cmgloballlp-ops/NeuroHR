@@ -8,6 +8,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.1.6' => array(
+		'date'  => '14 Dec 2026',
+		'items' => array(
+			'Saved on phones (with Knowledge Hub 0.18.2): no second "Saved" title, titles use the full width, small bookmark and share buttons, filter chips scroll sideways.',
+		),
+	),
 	'0.1.5' => array(
 		'date'  => '14 Dec 2026',
 		'items' => array(

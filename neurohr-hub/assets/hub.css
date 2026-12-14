@@ -760,3 +760,27 @@ main.nh-hub { padding: 32px 0 72px; }
 	.nh-seclist__row--file .nh-fbadge { height: 46px; min-width: 42px; }
 	.nh-soon { padding: 32px 20px; }
 }
+
+/* ---------- 0.18.2: Saved page ---------- */
+.nh-saved-head .nh-list-head__meta strong { color: var(--nh-ink); }
+.nh-saved-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.nh-hub .nh-saved-filter button { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--nh-line); background: #fff; color: var(--nh-ink); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.nh-hub .nh-saved-filter button.is-on { background: var(--nh-ink); border-color: var(--nh-ink); color: #fff; }
+.nh-srows { padding: 0; overflow: hidden; }
+.nh-srow { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--nh-line); }
+.nh-srow:first-child { border-top: 0; }
+.nh-srow[hidden] { display: none; }
+.nh-hub a.nh-srow__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; }
+.nh-srow__t { color: var(--nh-ink); font-size: 1.02rem; font-weight: 700; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.nh-hub a.nh-srow__main:hover .nh-srow__t { color: var(--nh-primary-dark); }
+.nh-srow__lock { font-size: .8rem; color: var(--nh-muted); }
+.nh-srow .nh-actions { display: flex; gap: 6px; flex: none; margin: 0; }
+.nh-hub .nh-srow .nh-iconbtn { width: 34px; height: 34px; border-radius: 10px; }
+.nh-srow.is-removed > :not(.nh-srow__undo) { visibility: hidden; }
+.nh-srow__undo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px; background: #faf7f3; color: var(--nh-muted); font-size: .9rem; animation: nhFade .2s ease-out; }
+.nh-hub .nh-srow__undo button { border: 0; background: none; color: var(--nh-primary-dark); font: inherit; font-weight: 800; cursor: pointer; padding: 8px 4px; }
+@keyframes nhFade { from { opacity: 0; } to { opacity: 1; } }
+.nh-hub .nh-srow .nh-save.is-on { background: var(--nh-primary-soft); border-color: transparent; color: var(--nh-primary); }
+.nh-hub .nh-srow .nh-share { border-color: transparent; background: #f6f3ef; }
+.nh-hub .nh-srow__undo { color: #4b5262; font-weight: 600; }
+.nh-hub .nh-srow__undo button { color: #c2510c !important; }
