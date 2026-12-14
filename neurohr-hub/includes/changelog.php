@@ -9,6 +9,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.18.0' => array(
+		'date'    => '14 Dec 2026',
+		'changes' => array(
+			'Section homes (HR Insights, Legal Case Studies, HR Templates, Video Learning …): "26 ARTICLES · UPDATED 13 DEC 2026" above the title instead of "— Welcome to" (your own small heading in Sections is kept). Search and All · EN · 中文 on one row.',
+			'"Latest": the 3 newest as cards, then "Browse by Topic" (masonry cards as before; a thin › instead of the round dot). Each topic gets an icon that fits its name (Culture → people, Contracts → document, Payroll → money …) unless you uploaded one.',
+			'Fewer than 6 items in a section: one simple list instead of topic cards. HR Templates: file type (DOCX / PDF / XLSX), size, downloads, View and Download; in topic cards each template has its file type and a ↓ button. Members without access see a lock that leads to Upgrade.',
+			'An empty section shows "… Coming Soon" with links to the other sections.',
+			'Phones (with NeuroHR App 0.1.5): section chips, then search (round button), then All · EN · 中文; one big Latest card; topic tiles.',
+		),
+	),
 	'0.17.5' => array(
 		'date'    => '14 Dec 2026',
 		'changes' => array(

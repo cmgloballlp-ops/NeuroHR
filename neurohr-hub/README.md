@@ -1,4 +1,6 @@
-# NeuroHR Knowledge Hub — v0.17.5
+# NeuroHR Knowledge Hub — v0.18.0
+
+**New in 0.18:** new section homes — stats line, search + All · EN · 中文 on one row, Latest (3 cards), Browse by Topic (masonry, icons by topic name), a simple list under 6 items, templates with file type and Download, Coming Soon for empty sections.
 
 **New in 0.17.5:** "min read" counts Chinese characters (400 a minute; English 200 words a minute).
 

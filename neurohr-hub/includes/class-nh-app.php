@@ -321,7 +321,17 @@ class NH_App {
 	 * Phone-only parts of a section home (shown by NeuroHR App): the sections as chips
 	 * (plus Saved) and the newest item of the section.
 	 */
-	public static function phone_extras( $section ) {
+	/** 0.18: the section chips alone (shown on phones above the search). */
+	public static function phone_chips( $section ) {
+		return self::phone_extras( $section, 'chips' );
+	}
+
+	/** 0.18: the big "Latest" card alone (phones). */
+	public static function phone_feature( $section ) {
+		return self::phone_extras( $section, 'feature' );
+	}
+
+	public static function phone_extras( $section, $part = 'both' ) {
 		if ( ! is_user_logged_in() ) {
 			return '';
 		}
@@ -335,6 +345,12 @@ class NH_App {
 			$h .= '<a class="' . ( $on ? 'is-on' : '' ) . '" href="' . esc_url( NH_Blog::news_url() ) . '"' . ( $on ? ' aria-current="page"' : '' ) . '>' . esc_html( NH_Blog::label() ) . '</a>';
 		}
 		$h .= '<a href="' . esc_url( self::saved_url() ) . '"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg> ' . esc_html__( 'Saved', 'neurohr-hub' ) . '</a></nav>';
+		if ( 'chips' === $part ) {
+			return $h;
+		}
+		if ( 'feature' === $part ) {
+			$h = '';
+		}
 		if ( 'news' === $section ) {
 			$latest = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 1 ) );
 			if ( $latest ) {
