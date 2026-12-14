@@ -9,6 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.18.1' => array(
+		'date'    => '14 Dec 2026',
+		'changes' => array(
+			'Fixed: the Saved page (…/saved/ under the HR Insights address) showed "Page Not Found" when the HR Insights address had been renamed in Settings → Sections. The address rules are refreshed by themselves after the update.',
+		),
+	),
 	'0.18.0' => array(
 		'date'    => '14 Dec 2026',
 		'changes' => array(

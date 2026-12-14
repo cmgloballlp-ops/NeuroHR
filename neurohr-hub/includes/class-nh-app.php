@@ -18,7 +18,7 @@ class NH_App {
 	const MAX      = 300;
 	const AJAX     = 'nh_hub_save';
 	const QVAR     = 'nh_saved';
-	const RULES_V  = 2;
+	const RULES_V  = 3; // 0.18.1: Saved route moved before the resource rule.
 
 	public static function init() {
 		add_filter( 'query_vars', array( __CLASS__, 'query_vars' ) );
