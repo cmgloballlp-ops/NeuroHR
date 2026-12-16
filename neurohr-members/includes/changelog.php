@@ -8,6 +8,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.7.4' => array(
+		'date'  => '14 Dec 2026',
+		'items' => array(
+			'My account → Preferences: "Content Language" decides which version of an article opens first when it comes in several languages (with Knowledge Hub 0.17.2). The note "Saved for later…" is replaced by what it really does; menus and buttons stay in English.',
+			'Fixed: choosing 中文 there was saved as English. Members who never saved a language are treated as English, as the form shows. Only languages switched on in the Knowledge Hub are offered.',
+		),
+	),
 	'0.7.3' => array(
 		'date'  => '13 Dec 2026',
 		'items' => array(

@@ -7,9 +7,13 @@
  * - Translations of the same content are linked in a group (_nh_tr = the group's first ID).
  *   Lists, topic cards, search and suggestions show each content ONCE, in the reader's
  *   language; content without that translation shows in the language it has.
- * - Reader's language: ?lang= (the "Language" switch, remembered in a cookie), else the
- *   cookie, else the member's language in NeuroHR Members → My account, else the default
- *   (Settings, 中文 out of the box).
+ * - Reader's language (0.17.2): ?lang= for that page only; members: the language in
+ *   NeuroHR Members → My account (English when never saved); visitors: their choice on this
+ *   device (cookie), else the default (Settings, 中文 out of the box). Changed in the app's
+ *   More menu or My account (set_url()), never by the list filter or "Also available in".
+ * - List filter (0.17.2): "All · EN · 中文" on News and Hub section pages (?show=). All shows
+ *   each content once in the reader's language; EN / 中文 shows only that language, for
+ *   that page and its later pages and categories. Not remembered.
  * - A resource with translations shows "Also available in …" and tells search engines
  *   about the other versions (hreflang).
  * - Since 0.17 news posts (WordPress posts) work the same way, with their own default
@@ -35,6 +39,7 @@ class NH_Lang {
 
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'remember_choice' ), 1 );
+		add_action( 'wp_footer', array( __CLASS__, 'switch_script' ), 50 );
 		add_action( 'send_headers', array( __CLASS__, 'vary_header' ) );
 		add_action( 'pre_get_posts', array( __CLASS__, 'one_per_content' ), 20 );
 		add_filter( 'the_posts', array( __CLASS__, 'search_results' ), 10, 2 );
@@ -194,19 +199,61 @@ class NH_Lang {
 
 	/* ---------- The reader ---------- */
 
-	/** A click on the language switch (?lang=zh) is remembered for a year. */
+	/**
+	 * The app's More menu (and other "Content Language" links): ?nh_set_lang=zh.
+	 * Members: saved to My account (with a nonce). Visitors: remembered on this device.
+	 */
 	public static function remember_choice() {
-		if ( is_admin() || ! isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- display preference only.
+		if ( is_admin() || ! isset( $_GET['nh_set_lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- checked below for members.
 			return;
 		}
-		$code = self::valid( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
-		if ( $code && isset( self::enabled()[ $code ] ) && ! headers_sent() ) {
+		$code = self::valid( wp_unslash( $_GET['nh_set_lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		if ( ! $code || ! isset( self::enabled()[ $code ] ) ) {
+			return;
+		}
+		if ( is_user_logged_in() ) {
+			$nonce = isset( $_GET['_nhl'] ) ? sanitize_text_field( wp_unslash( $_GET['_nhl'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+			if ( ! wp_verify_nonce( $nonce, 'nh_set_lang' ) ) {
+				return;
+			}
+			update_user_meta( get_current_user_id(), 'nhm_lang', $code );
+		} elseif ( ! headers_sent() ) {
 			setcookie( self::COOKIE, $code, time() + YEAR_IN_SECONDS, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
 			$_COOKIE[ self::COOKIE ] = $code;
 		}
+		self::$preferred = array();
+		self::$hidden    = array();
+		$back = remove_query_arg( array( 'nh_set_lang', '_nhl' ) );
+		if ( ! headers_sent() && wp_safe_redirect( $back ) ) {
+			exit;
+		}
 	}
 
-	/** Reader's language; $type 'post' uses the news default when the reader chose nothing. */
+	/** Link that sets the reader's language and comes back to $url (default: this page). */
+	public static function set_url( $code, $url = '' ) {
+		if ( '' === $url ) {
+			$uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
+			$url = home_url( $uri );
+		}
+		$args = array( 'nh_set_lang' => $code );
+		if ( is_user_logged_in() ) {
+			$args['_nhl'] = wp_create_nonce( 'nh_set_lang' );
+		}
+		return add_query_arg( $args, remove_query_arg( array( 'nh_set_lang', '_nhl', 'lang' ), $url ) );
+	}
+
+	/** The reader's own language (My account / this device), without ?lang= or the default. */
+	public static function chosen() {
+		if ( is_user_logged_in() ) {
+			$member = strtolower( (string) get_user_meta( get_current_user_id(), 'nhm_lang', true ) );
+			$code   = self::valid( substr( $member, 0, 2 ) );
+			return $code && isset( self::enabled()[ $code ] ) ? $code : ( isset( self::enabled()['en'] ) ? 'en' : key( self::enabled() ) );
+		}
+		$code = isset( $_COOKIE[ self::COOKIE ] ) ? self::valid( wp_unslash( $_COOKIE[ self::COOKIE ] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		return $code && isset( self::enabled()[ $code ] ) ? $code : '';
+	}
+
+	/** Reader's language; $type 'post' uses the news default when a visitor chose nothing. */
 	public static function preferred( $type = '' ) {
 		$type = 'post' === $type ? 'post' : '';
 		if ( isset( self::$preferred[ $type ] ) ) {
@@ -214,22 +261,77 @@ class NH_Lang {
 		}
 		$enabled = self::enabled();
 		$code    = '';
-		if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- this page only.
 			$code = self::valid( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
 		}
-		if ( ( ! $code || ! isset( $enabled[ $code ] ) ) && isset( $_COOKIE[ self::COOKIE ] ) ) {
-			$code = self::valid( wp_unslash( $_COOKIE[ self::COOKIE ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-		}
-		if ( ( ! $code || ! isset( $enabled[ $code ] ) ) && is_user_logged_in() ) {
-			// NeuroHR Members → My account → Language (e.g. "zh", "zh_CN", "en_US", "ms").
-			$member = strtolower( (string) get_user_meta( get_current_user_id(), 'nhm_lang', true ) );
-			$code   = self::valid( substr( $member, 0, 2 ) );
+		if ( ! $code || ! isset( $enabled[ $code ] ) ) {
+			$code = self::chosen(); // Members: My account (English when never saved). Visitors: this device.
 		}
 		if ( ! $code || ! isset( $enabled[ $code ] ) ) {
 			$code = self::default_view( $type );
 		}
 		self::$preferred[ $type ] = $code;
 		return $code;
+	}
+
+	/* ---------- List filter: All · EN · 中文 ---------- */
+
+	/** The language a list is limited to on this page (?show=), or '' for All. */
+	public static function filter() {
+		if ( is_admin() || ! isset( $_GET['show'] ) || count( self::enabled() ) < 2 ) { // phpcs:ignore WordPress.Security.NonceVerification -- display filter only.
+			return '';
+		}
+		$code = self::valid( wp_unslash( $_GET['show'] ) ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		return $code && isset( self::enabled()[ $code ] ) ? $code : '';
+	}
+
+	/** Cache key part for lists: the filter, else the reader's language. */
+	public static function list_key() {
+		$f = self::filter();
+		return $f ? 'only-' . $f : self::preferred();
+	}
+
+	/** This page with the filter set ('' = All). */
+	public static function filter_url( $code = '', $url = '' ) {
+		if ( '' === $url ) {
+			$uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/';
+			$url = home_url( $uri );
+		}
+		$url = remove_query_arg( array( 'show', 'paged', 'lang' ), $url );
+		$url = preg_replace( '#/page/\d+/?(\?|$)#', '/$1', $url );
+		return $code ? add_query_arg( 'show', $code, $url ) : $url;
+	}
+
+	/** A link inside the same list (category, topic): keeps the filter. */
+	public static function keep_filter( $url ) {
+		$f = self::filter();
+		return $f ? add_query_arg( 'show', $f, $url ) : $url;
+	}
+
+	/** Meta clause: only content in $code (content without a language is English). */
+	public static function meta_clause( $code ) {
+		if ( 'en' === $code ) {
+			return array(
+				'relation' => 'OR',
+				array( 'key' => self::META, 'value' => 'en' ),
+				array( 'key' => self::META, 'compare' => 'NOT EXISTS' ),
+			);
+		}
+		return array( 'key' => self::META, 'value' => $code );
+	}
+
+	/** "No 中文 news here yet." with "See All Languages". */
+	public static function empty_state( $what = '' ) {
+		$f = self::filter();
+		if ( ! $f ) {
+			return '';
+		}
+		$what = '' !== $what ? $what : __( 'articles', 'neurohr-hub' );
+		$html  = '<div class="nh-panel nh-empty-state nh-empty-state--lang">';
+		/* translators: 1: language (中文, EN), 2: "news", "articles" … */
+		$html .= '<p class="nh-empty-state__title">' . esc_html( sprintf( __( 'No %1$s %2$s here yet', 'neurohr-hub' ), self::short( $f ), $what ) ) . '</p>';
+		$html .= '<a class="nh-btn" href="' . esc_url( self::filter_url( '' ) ) . '">' . esc_html__( 'See All Languages', 'neurohr-hub' ) . '</a>';
+		return $html . '</div>';
 	}
 
 	/**
@@ -244,7 +346,7 @@ class NH_Lang {
 
 	/** Which version to show for each group, given a language: IDs to leave out of lists. */
 	public static function hidden_ids( $lang = null, $type = '' ) {
-		$lang = $lang ? $lang : self::preferred( $type );
+		$lang = $lang ? $lang : ( self::filter() ? self::filter() : self::preferred( $type ) );
 		$key  = $lang . '|' . $type;
 		if ( isset( self::$hidden[ $key ] ) ) {
 			return self::$hidden[ $key ];
@@ -300,6 +402,12 @@ class NH_Lang {
 		if ( $hidden ) {
 			$query->set( 'post__not_in', array_unique( array_merge( (array) $query->get( 'post__not_in' ), $hidden ) ) );
 		}
+		$filter = self::filter();
+		if ( $filter ) { // "EN" / "中文" on this page: only that language.
+			$meta = $query->get( 'meta_query' );
+			$meta = is_array( $meta ) && $meta ? array( 'relation' => 'AND', $meta, self::meta_clause( $filter ) ) : array( self::meta_clause( $filter ) );
+			$query->set( 'meta_query', $meta );
+		}
 	}
 
 	/** A query for news posts only: post_type "post", or none given (WordPress then lists posts). */
@@ -321,7 +429,8 @@ class NH_Lang {
 	public static function shown_id( $post_id ) {
 		$versions = self::versions( $post_id );
 		$type     = 'post' === get_post_type( $post_id ) ? 'post' : '';
-		foreach ( array_unique( array_merge( array( self::preferred( $type ), self::default_view( $type ) ), array_keys( self::all() ) ) ) as $code ) {
+		$first    = self::filter() ? self::filter() : self::preferred( $type );
+		foreach ( array_unique( array_merge( array( $first, self::preferred( $type ), self::default_view( $type ) ), array_keys( self::all() ) ) ) as $code ) {
 			if ( isset( $versions[ $code ] ) ) {
 				return (int) $versions[ $code ];
 			}
@@ -335,6 +444,7 @@ class NH_Lang {
 			return $posts;
 		}
 		$fields = $query->get( 'fields' );
+		$filter = self::filter();
 		$hidden = array_flip( self::hidden_ids( null, self::is_news_query( $query ) ? 'post' : '' ) );
 		$out    = array();
 		$seen   = array();
@@ -345,7 +455,10 @@ class NH_Lang {
 				continue;
 			}
 			$seen[ $show ] = true;
-			$out[]         = ( 'ids' === $fields ) ? $show : ( $show === $id ? $p : get_post( $show ) );
+			if ( $filter && self::of_post( $show ) !== $filter ) {
+				continue; // "EN" / "中文": only matches in that language.
+			}
+			$out[] = ( 'ids' === $fields ) ? $show : ( $show === $id ? $p : get_post( $show ) );
 		}
 		return $out;
 	}
@@ -401,7 +514,7 @@ class NH_Lang {
 			if ( $code === $current ) {
 				$html .= '<span class="nh-versions__item is-current" aria-current="true">' . esc_html( self::name( $code ) ) . '</span>';
 			} else {
-				$html .= '<a class="nh-versions__item" lang="' . esc_attr( self::all()[ $code ]['hreflang'] ) . '" href="' . esc_url( self::switch_url( $code, get_permalink( $id ) ) ) . '">' . esc_html( self::name( $code ) ) . '</a>';
+				$html .= '<a class="nh-versions__item" lang="' . esc_attr( self::all()[ $code ]['hreflang'] ) . '" href="' . esc_url( get_permalink( $id ) ) . '">' . esc_html( self::name( $code ) ) . '</a>'; // This version only; the reader's language stays.
 			}
 		}
 		return $html . '</nav>';
@@ -453,19 +566,65 @@ class NH_Lang {
 		return $langs;
 	}
 
-	/** "Language: 中文 | English" on section pages — only where the section has 2+ languages. */
+	/** Set when a switch is on the page: the footer then adds the sliding script. */
+	private static $switch_shown = false;
+
+	/**
+	 * "All · EN · 中文" on News and Hub section pages — only where the list has 2+ languages.
+	 * One capsule; the dark part slides to the choice. Filters this page only.
+	 */
 	public static function switcher( $section ) {
 		$news  = 'news' === $section;
-		$langs = array_intersect( array_keys( self::enabled() ), $news ? self::news_languages() : self::section_languages( $section ) );
+		$langs = array_values( array_intersect( array_keys( self::enabled() ), $news ? self::news_languages() : self::section_languages( $section ) ) );
 		if ( count( $langs ) < 2 ) {
 			return '';
 		}
-		$current = self::preferred( $news ? 'post' : '' );
-		$html    = '<nav class="nh-langswitch" aria-label="' . esc_attr__( 'Language', 'neurohr-hub' ) . '"><span class="nh-langswitch__label">' . esc_html__( 'Language', 'neurohr-hub' ) . '</span>';
-		foreach ( $langs as $code ) {
-			$html .= '<a class="nh-langswitch__item' . ( $code === $current ? ' is-active' : '' ) . '" href="' . esc_url( self::switch_url( $code ) ) . '"' . ( $code === $current ? ' aria-current="true"' : '' ) . '>' . esc_html( self::name( $code ) ) . '</a>';
+		usort( $langs, function ( $a, $b ) { return ( 'en' === $b ) - ( 'en' === $a ); } ); // EN first, then 中文 (BM later).
+		$current = self::filter();
+		$items   = array_merge( array( '' => __( 'All', 'neurohr-hub' ) ), array_combine( $langs, array_map( array( __CLASS__, 'short' ), $langs ) ) );
+		$html    = '<nav class="nh-langseg" aria-label="' . esc_attr__( 'Show articles in', 'neurohr-hub' ) . '"><span class="nh-langseg__pill" aria-hidden="true"></span>';
+		foreach ( $items as $code => $label ) {
+			$on    = (string) $code === $current;
+			$attr  = $code ? ' lang="' . esc_attr( self::all()[ $code ]['hreflang'] ) . '"' : '';
+			$html .= '<a class="nh-langseg__item' . ( $on ? ' is-active' : '' ) . '" href="' . esc_url( self::filter_url( (string) $code ) ) . '"' . $attr . ( $on ? ' aria-current="true"' : '' ) . ' rel="nofollow">' . esc_html( $label ) . '</a>';
 		}
+		self::$switch_shown = true;
 		return $html . '</nav>';
+	}
+
+	/** Moves the dark part of the capsule to the tapped choice, then opens it. */
+	public static function switch_script() {
+		if ( ! self::$switch_shown ) {
+			return;
+		}
+		?>
+		<script>
+		( function () {
+			var still = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+			document.querySelectorAll( '.nh-langseg' ).forEach( function ( nav ) {
+				var pill = nav.querySelector( '.nh-langseg__pill' );
+				function place( a, animate ) {
+					if ( ! a || ! pill ) { return; }
+					pill.style.transition = animate && ! still ? '' : 'none';
+					pill.style.width = a.offsetWidth + 'px';
+					pill.style.transform = 'translateX(' + ( a.offsetLeft - 3 ) + 'px)';
+					nav.classList.add( 'is-ready' );
+				}
+				place( nav.querySelector( '.is-active' ), false );
+				window.addEventListener( 'resize', function () { place( nav.querySelector( '.is-active' ), false ); } );
+				nav.addEventListener( 'click', function ( e ) {
+					var a = e.target.closest( '.nh-langseg__item' );
+					if ( ! a || a.classList.contains( 'is-active' ) || e.metaKey || e.ctrlKey || e.shiftKey ) { return; }
+					e.preventDefault();
+					nav.querySelectorAll( '.is-active' ).forEach( function ( x ) { x.classList.remove( 'is-active' ); } );
+					a.classList.add( 'is-active' );
+					place( a, true );
+					setTimeout( function () { window.location.href = a.href; }, still ? 0 : 200 );
+				} );
+			} );
+		} )();
+		</script>
+		<?php
 	}
 
 	/** <link rel="alternate" hreflang> for resources with translations. */

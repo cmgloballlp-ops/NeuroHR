@@ -68,10 +68,10 @@ nh_hub_header();
 		?>
 		<?php if ( $nh_cats ) : ?>
 			<nav class="nh-news-chips" aria-label="<?php esc_attr_e( 'Categories', 'neurohr-hub' ); ?>">
-				<a class="<?php echo ( ! $nh_term && ! $nh_search ) ? 'is-active' : ''; ?>" href="<?php echo esc_url( NH_Blog::news_url() ); ?>"<?php echo ( ! $nh_term && ! $nh_search ) ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'All', 'neurohr-hub' ); ?></a>
+				<a class="<?php echo ( ! $nh_term && ! $nh_search ) ? 'is-active' : ''; ?>" href="<?php echo esc_url( NH_Lang::keep_filter( NH_Blog::news_url() ) ); ?>"<?php echo ( ! $nh_term && ! $nh_search ) ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'All', 'neurohr-hub' ); ?></a>
 				<?php foreach ( $nh_cats as $nh_cat ) : ?>
 					<?php $nh_on = ! $nh_search && $nh_term && 'category' === $nh_term->taxonomy && (int) $nh_term->term_id === (int) $nh_cat->term_id; ?>
-					<a class="<?php echo $nh_on ? 'is-active' : ''; ?>" href="<?php echo esc_url( get_category_link( $nh_cat ) ); ?>"<?php echo $nh_on ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $nh_cat->name ); ?></a>
+					<a class="<?php echo $nh_on ? 'is-active' : ''; ?>" href="<?php echo esc_url( NH_Lang::keep_filter( get_category_link( $nh_cat ) ) ); ?>"<?php echo $nh_on ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $nh_cat->name ); ?></a>
 				<?php endforeach; ?>
 			</nav>
 		<?php endif; ?>
@@ -107,6 +107,8 @@ nh_hub_header();
 						)
 					);
 					?>
+				<?php elseif ( NH_Lang::filter() ) : ?>
+					<?php echo NH_Lang::empty_state( __( 'news', 'neurohr-hub' ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?>
 				<?php else : ?>
 					<div class="nh-panel nh-empty-state">
 						<p class="nh-empty-state__title"><?php echo esc_html( $nh_search ? __( 'No news found', 'neurohr-hub' ) : __( 'No news yet', 'neurohr-hub' ) ); ?></p>

@@ -90,6 +90,8 @@ nh_hub_header();
 				)
 			);
 			?>
+		<?php elseif ( NH_Lang::filter() ) : ?>
+			<?php echo NH_Lang::empty_state(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in method. ?>
 		<?php else : ?>
 			<div class="nh-panel nh-empty-state">
 				<p class="nh-empty-state__title"><?php esc_html_e( 'Nothing found', 'neurohr-hub' ); ?></p>

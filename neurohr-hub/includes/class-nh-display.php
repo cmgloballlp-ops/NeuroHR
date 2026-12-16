@@ -270,7 +270,7 @@ class NH_Display {
 			return '<p class="nh-empty">' . esc_html__( 'Nothing here yet.', 'neurohr-hub' ) . '</p>';
 		}
 
-		$cache_key = 'nh_cards_' . $section . '_' . $items . '_' . NH_Lang::preferred(); // One version per content, in the reader's language.
+		$cache_key = 'nh_cards_' . $section . '_' . $items . '_' . NH_Lang::list_key(); // One version per content, in the reader's language (or only the language picked: All · EN · 中文).
 		$cards     = get_transient( $cache_key );
 		if ( ! is_array( $cards ) ) {
 			$cards = array();
@@ -297,6 +297,15 @@ class NH_Display {
 
 		ob_start();
 		?>
+		<?php
+		$shown = false;
+		foreach ( $cards as $card_check ) {
+			$shown = $shown || ! empty( $card_check['ids'] );
+		}
+		if ( ! $shown && NH_Lang::filter() ) {
+			return NH_Lang::empty_state();
+		}
+		?>
 		<?php wp_enqueue_script( 'nh-topics-masonry', NH_HUB_URL . 'assets/topics-masonry.js', array(), NH_HUB_VERSION, true ); ?>
 		<div class="nh-topics-grid" style="--nh-cols:<?php echo (int) $columns; ?>">
 			<?php foreach ( $topics as $topic ) : ?>
@@ -305,7 +314,7 @@ class NH_Display {
 				if ( ! $card['ids'] ) {
 					continue;
 				}
-				$url = NH_Rewrite::url( $section, $topic->slug );
+				$url = NH_Lang::keep_filter( NH_Rewrite::url( $section, $topic->slug ) );
 				?>
 				<section class="nh-topic-card">
 					<header class="nh-topic-card__head">

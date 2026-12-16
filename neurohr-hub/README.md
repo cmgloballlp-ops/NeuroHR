@@ -1,4 +1,6 @@
-# NeuroHR Knowledge Hub — v0.17.1
+# NeuroHR Knowledge Hub — v0.17.2
+
+**New in 0.17.2:** the Language switch on News and section pages is one capsule **All · EN · 中文** (All = each article once in your language; EN / 中文 = only that language, this page only). Members' language comes from My account (English if never saved) and changes there or in the app's More menu.
 
 **New in 0.17:** news design for HR News & Updates — latest story large, cards, category chips, Key Dates, Mailchimp email box; on a news post a status chip, Effective / Who is affected / Source, "What Employers Need To Do" and Official Documents (Editor → **News details**). News posts get Chinese/English versions like resources (default English) and a hidden lang-en / lang-zh tag for one Mailchimp RSS email per language. See "News posts" below.
 

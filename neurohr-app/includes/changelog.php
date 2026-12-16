@@ -8,6 +8,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.1.4' => array(
+		'date'  => '14 Dec 2026',
+		'items' => array(
+			'More sheet: "Content Language  EN ›". Tapping it opens a small choice (English / 中文); the choice is saved to My account, so phone and computer show the same versions. Articles open in that language when they have it; menus stay in English. Needs Knowledge Hub 0.17.2 (hidden otherwise).',
+		),
+	),
 	'0.1.3' => array(
 		'date'  => '13 Dec 2026',
 		'items' => array(

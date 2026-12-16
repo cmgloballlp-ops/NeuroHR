@@ -143,6 +143,19 @@
 	.nhm-moresheet__list span { color: #c4c8d0; font-size: 20px; line-height: 1; }
 	.nhm-moresheet__list .is-out { color: #c2410c !important; }
 	.nhm-moresheet__list .nhm-install { color: var(--nha-o) !important; }
+	/* 0.1.4: Content Language row and its small choice */
+	.nhm-moresheet__list .nha-langrow__v { display: inline-flex; align-items: center; gap: 8px; color: #c4c8d0; }
+	.nhm-moresheet__list .nha-langrow__v b { padding: 2px 9px; border-radius: 999px; background: #efe9e1; color: var(--nha-ink); font-size: 12.5px; font-weight: 700; line-height: 1.5; }
+	.nhm-moresheet__list .nha-langrow__v span { transition: transform .2s; display: inline-block; }
+	.nhm-moresheet__list .nha-langrow[aria-expanded="true"] .nha-langrow__v span { transform: rotate(90deg); }
+	.nhm-moresheet__list .nha-langpick { margin: 0 0 10px; padding: 4px; border-radius: 16px; background: #f6f3ef; animation: nhaPick .18s ease-out; }
+	.nhm-moresheet__list .nha-langpick[hidden] { display: none; }
+	.nhm-moresheet__list .nha-langpick__note { margin: 6px 12px 4px; color: #6b7280; font-size: 12.5px; font-weight: 400; line-height: 1.45; }
+	.nhm-moresheet__list a.nha-langpick__opt { border-top: 0; padding: 11px 12px; border-radius: 12px; font-size: 15px; }
+	.nhm-moresheet__list a.nha-langpick__opt.is-on { background: #fff; box-shadow: 0 1px 3px rgba(31,41,51,.08); }
+	.nhm-moresheet__list a.nha-langpick__opt i { font-style: normal; color: var(--nha-o); font-weight: 700; }
+	@keyframes nhaPick { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+	@media (prefers-reduced-motion: reduce) { .nhm-moresheet__list .nha-langpick { animation: none; } }
 
 	/* iPhone install steps */
 	.nhm-iosinstall { display: flex; position: fixed; z-index: 130; inset: 0; background: rgba(29,35,48,.42); align-items: flex-end; justify-content: center; padding: 16px 16px calc(16px + var(--nha-safe)); }

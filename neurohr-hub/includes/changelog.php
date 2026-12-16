@@ -9,6 +9,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.17.2' => array(
+		'date'    => '2026-12-14',
+		'changes' => array(
+			'The Language switch on HR News and hub section pages is now one capsule: All · EN · 中文. All lists each article once, in the reader\'s language; EN or 中文 lists only that language (for that page, its categories, topics and later pages; not remembered). The dark part slides to the choice. With nothing in that language: "No 中文 news here yet" and See All Languages. The newest item card on phones follows the choice too.',
+			'Reader\'s language: members use My account → Language (English when never saved; the device no longer overrides it). Visitors keep their choice on the device. It changes from the app\'s More menu (NeuroHR App 0.1.4) or My account — not from the list switch, and not from "Also available in" on an article, which now just opens that version.',
+		),
+	),
 	'0.17.1' => array(
 		'date'    => '2026-12-13',
 		'changes' => array(

@@ -158,6 +158,21 @@
 		if ( t.closest( '[data-nhm-search-close]' ) ) { e.preventDefault(); closeSearch(); return; }
 		if ( t.closest( '[data-nhm-more-open]' ) ) { e.preventDefault(); openMore(); return; }
 		if ( t.closest( '[data-nhm-more-close]' ) ) { e.preventDefault(); closeMore(); return; }
+		var langBtn = t.closest( '[data-nha-lang]' );
+		if ( langBtn ) { // Content Language: open / close the small choice under the row.
+			e.preventDefault();
+			var pick = document.getElementById( langBtn.getAttribute( 'aria-controls' ) );
+			var open = 'true' !== langBtn.getAttribute( 'aria-expanded' );
+			langBtn.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+			if ( pick ) { pick.hidden = ! open; }
+			return;
+		}
+		var opt = t.closest( '.nha-langpick__opt' );
+		if ( opt && ! opt.classList.contains( 'is-on' ) ) {
+			opt.parentNode.querySelectorAll( '.nha-langpick__opt' ).forEach( function ( o ) { o.classList.remove( 'is-on' ); o.querySelector( 'i' ).textContent = ''; } );
+			opt.classList.add( 'is-on' );
+			opt.querySelector( 'i' ).textContent = '✓';
+		}
 		if ( t.closest( '[data-nhm-install]' ) ) {
 			e.preventDefault();
 			if ( deferred ) {

@@ -213,6 +213,9 @@ class NH_Faq {
 	/** /faq/: every question, under its group's name (questions without a group last). */
 	public static function render_section() {
 		$all    = self::items();
+		if ( ! $all && NH_Lang::filter() ) {
+			return NH_Lang::empty_state( __( 'questions', 'neurohr-hub' ) );
+		}
 		if ( ! $all ) {
 			return '<p class="nh-empty">' . esc_html__( 'No questions yet.', 'neurohr-hub' ) . '</p>';
 		}
