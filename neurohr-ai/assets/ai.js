@@ -7,6 +7,17 @@
     var answer = panel.querySelector('.nhai-answer');
     var notice = panel.querySelector('.nhai-notice');
     notice.textContent = nhai.notice;
+    // Support existing Hub versions that do not yet expose the search action.
+    document.querySelectorAll('.nh-searchbox').forEach(function (box) {
+        if (box.querySelector('.nhai-open')) return;
+        var searchButton = box.querySelector('.nh-searchbox__btn');
+        if (!searchButton) return;
+        var askButton = document.createElement('button');
+        askButton.type = 'button';
+        askButton.className = 'nhai-open';
+        askButton.textContent = 'Ask AI';
+        searchButton.insertAdjacentElement('afterend', askButton);
+    });
     document.addEventListener('click', function (event) {
         var button = event.target.closest('.nhai-open');
         if (button) {
