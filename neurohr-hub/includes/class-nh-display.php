@@ -238,6 +238,7 @@ class NH_Display {
 			<input type="search" name="q" value="<?php echo esc_attr( $value ); ?>" placeholder="<?php echo esc_attr( $placeholder ); ?>…"
 				autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="<?php echo esc_attr( $uid ); ?>" aria-label="<?php echo esc_attr( $placeholder ); ?>">
 			<button type="submit" class="nh-searchbox__btn"><?php esc_html_e( 'Search', 'neurohr-hub' ); ?></button>
+			<?php do_action( 'nh_hub_search_after_button' ); ?>
 			<div class="nh-live" id="<?php echo esc_attr( $uid ); ?>" role="listbox" hidden></div>
 		</form>
 		<?php
@@ -463,3 +464,4 @@ class NH_Display {
 		return ob_get_clean();
 	}
 }
+
