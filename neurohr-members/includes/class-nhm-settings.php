@@ -72,20 +72,26 @@ class NHM_Settings {
 			'shell_promo_url'    => '',
 			'shell_footer_text'  => '© {year} {site}. All rights reserved.',
 
-			// Phone app + greeting (0.5).
-			'app_on'             => 1,       // Bottom bar, search screen and More sheet on phones.
-			'app_home'           => 1,       // App home (greeting, plan card, Latest for You) on the Dashboard page, phones only.
-			'greet_morning'      => 'Good morning, {name}!',
-			'greet_afternoon'    => 'Good afternoon, {name}!',
-			'greet_evening'      => 'Good evening, {name}!',
-			'greet_late'         => 'Working late, {name}?',
+			// Greeting (0.5). The phone app moved to the NeuroHR App plugin in 0.6.
+			'greet_morning'      => 'Good Morning, {name}!',
+			'greet_afternoon'    => 'Good Afternoon, {name}!',
+			'greet_evening'      => 'Good Evening, {name}!',
+			'greet_late'         => 'Working Late, {name}?',
 			'greet_lines'        => '',      // One per line; empty = the 20 built-in lines.
-			'pwa_on'             => 1,       // Installable app (manifest + service worker).
-			'pwa_name'           => 'NeuroHR',
-			'pwa_short'          => 'NeuroHR',
-			'pwa_icon'           => '',      // Square image, 512×512 or bigger; empty = Site Icon.
-			'pwa_color'          => '#f47b20',
-			'pwa_bg'             => '#f7f3ee',
+
+			// Dashboard (0.7): [nhm_dashboard]. Dates: NHM_Dates (option nhm_hr_dates).
+			'dash_question'      => 'What HR Question Do You Have Today?',
+			'dash_popular'       => "EPF Rates\nAnnual Leave\nTermination Benefits\nPCB\nPublic Holidays",
+			'dash_days'          => 60,      // Key HR Dates: how far ahead.
+			'dash_max'           => 5,       // Key HR Dates: rows on the Dashboard.
+			'dash_news_dates'    => 1,       // Key HR Dates: add HR News with an effective date (Knowledge Hub 0.17).
+			'dash_news_before'   => 60,      // …shown from this many days before the effective date.
+			'dash_expert_level'  => 0,       // Lowest level with Expert HR Support (0 = Corporate).
+			'dash_contact_url'   => '',      // "Speak to a Consultant" (levels below it).
+			'dash_services_url'  => '',      // "HR Services".
+			'dash_consult_url'   => '',      // "Book a Consultation" (Expert HR Support).
+			'dash_support_url'   => '',      // "Support Center" (Expert HR Support).
+			'dash_upgrade'       => array(), // level ID => text under the plan; {next} = next plan's name.
 
 			// Registration (form fields are in the nhm_fields option, see NHM_Fields).
 			'registration_open'  => 1,

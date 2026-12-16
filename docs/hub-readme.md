@@ -1,4 +1,24 @@
-# NeuroHR Knowledge Hub — v0.13.0
+# NeuroHR Knowledge Hub — v0.18.2
+
+**New in 0.18:** new section homes — stats line, search + All · EN · 中文 on one row, Latest (3 cards), Browse by Topic (masonry, icons by topic name), a simple list under 6 items, templates with file type and Download, Coming Soon for empty sections.
+
+**New in 0.17.5:** "min read" counts Chinese characters (400 a minute; English 200 words a minute).
+
+**New in 0.17.4:** a 中文 version's address is the English address + "-zh"; existing ones: "Use …-zh" in the Language box or the bulk action "Fix translation addresses" (old addresses keep working).
+
+**New in 0.17.3:** Related News under news posts (EMPLOYMENT LAWS · 13 Dec 2026, status tag, See All link; 3 on phones, 4 on computers); Template / Video boxes only for those types; save bar on Settings.
+
+**New in 0.17.2:** the Language switch on News and section pages is one capsule **All · EN · 中文** (All = each article once in your language; EN / 中文 = only that language, this page only). Members' language comes from My account (English if never saved) and changes there or in the app's More menu.
+
+**New in 0.17:** news design for HR News & Updates — latest story large, cards, category chips, Key Dates, Mailchimp email box; on a news post a status chip, Effective / Who is affected / Source, "What Employers Need To Do" and Official Documents (Editor → **News details**). News posts get Chinese/English versions like resources (default English) and a hidden lang-en / lang-zh tag for one Mailchimp RSS email per language. See "News posts" below.
+
+**New in 0.16:** **HR News & Updates as a hub section.** News stays ordinary WordPress posts (addresses, Google, RSS for MailerLite unchanged; public), but now has a news home (search, category cards, latest list), hub lists for categories/tags/search, and the new article page (date, Save/Share, In This Guide, template card, free-account invitation for visitors). Posts get two editor boxes: *Related guides and templates (Knowledge Hub)* and *Newer update*. Members can save news; the hub-wide search finds news too.
+**Tidy the categories once:** Knowledge Hub → **News Categories**. Every post is listed with a suggested main category (Employment Law, Payroll & Statutory, Public Holidays, Workplace Safety & Health, Budget & Policy, HR Trends), tags and newer update. Change what you like, then Apply. Post addresses, text and dates are never touched; removed categories (e.g. HR Updates) keep their address, which opens the news home. Category names and one-line descriptions are set there too (shown on the news home). The news title and the line under it: Settings → Look → News posts.
+Phones: the article page matches computers (Updated next to the topic chip, In This Guide card with % read, template bar with Download / See Template).
+
+**New in 0.15:** a calmer article page on computers: dark title with a topic chip, one line of facts with Save / Share / Print buttons, shorter lines and a lead paragraph, tables as soft cards, an "In This Guide" sidebar card with reading progress (only the section being read is opened), the article's template as a Download card under it, a reading bar along the top and a back-to-top button. Content is unchanged.
+
+**New in 0.14:** the phone look (timeline lists, template cards, article, template bar) moved to the **NeuroHR App** plugin, which also adds a header with a back button, section chips and the newest item on phones. Install NeuroHR App 0.1 together with this version.
 
 **New in 0.13:** *Saved* (bookmark on every resource; list at `/{HR Insights address}/saved/`, e.g. `/hr-insights/saved/`), a *Share* button, and the phone look: timeline lists with dates, template cards with file badges and download/lock icons, Save + Share on resources, a sticky "Ready-to-use template" bar (from the resource's Templates to Download). Feeds "Latest for You" (in the reader's language) and the bottom-bar / More links of NeuroHR Members 0.5; hidden sections get no link. If the Saved page gives a 404 after updating, Settings → Permalinks → Save once.
 
@@ -144,7 +164,7 @@ A topic: `/{section}/{topic}/`, e.g. `/legal-case-studies/dismissal-cases/`.
 
 - **All Resources**: tabs per section (All, Knowledge Hub, Legal Case Insights, FAQ, Templates, Videos, plus "No type" when something has no type). Inside a tab: a topic filter, only that section's columns, and **Add to {section}** which starts a new resource with the right type ticked.
 - **Dashboard**: a tile per section, most viewed and most downloaded, *Needs attention* (click a line to see the items), searches with no results, content by level.
-- **Settings** tabs: General (login, languages, content review, addresses, pricing page, MailerLite feed) · **Sections** (sections, addresses, types, topic groups, heading texts) · Membership levels · **Resource types** (behaviour, default level) · Look (brand colour, news posts, print notice) · **Shortcodes** (every shortcode, options, examples to copy) · Changelog. Each tab saves only its own fields.
+- **Settings** tabs: General (login, languages, content review, addresses, pricing page, MailerLite feed) · **Sections** (sections, addresses, types, topic groups, heading texts) · Membership levels · **Resource types** (behaviour, default level) · Look (brand colour, news posts, Mailchimp email box, print notice) · **Shortcodes** (every shortcode, options, examples to copy) · Changelog. Each tab saves only its own fields.
 
 ## Content review ("Last reviewed")
 
@@ -199,6 +219,15 @@ Public answers are also given to Google as FAQ data (once per page).
 ## News posts (HR News & Update)
 
 News and regulations are ordinary WordPress posts. With Settings → General → "News posts" on (default), single posts get the hub article layout (breadcrumb, reading time, table of contents) and the posts page and post categories get the hub list design. Set **Settings → Reading → Posts page** so the breadcrumb links to your news list. Posts are not part of the membership levels.
+
+
+### News design and languages (0.17)
+
+- **News list:** latest story large (featured image, or the effective date / category when there is none), the rest as cards with category, status and date; category chips (your categories, in the News Categories order); search with results while typing; Language switch; Key Dates (news with an effective date, coming first); email box. Category descriptions show under the category title.
+- **News post:** the 0.16 article page plus a status chip, the excerpt as a lead, Effective / Who is affected / Source, "What Employers Need To Do", Official Documents, "Also available in", and the email box under the article.
+- **Editor → News details:** status (Coming into force / In force / Event), effective date, who is affected, actions (one per line), source link and name, documents (files or links, public). All optional. Hub guides and templates stay in "Related guides and templates".
+- **Languages:** same "Language & translations" box as resources. Default for news: Settings → General → Languages → "News posts" (English). Each post gets a hidden tag `lang-en` / `lang-zh` (readers never see it): RSS per language at `/tag/lang-en/feed/` and `/tag/lang-zh/feed/`.
+- **Email box (Mailchimp):** Settings → Look → Email updates: paste the embedded form code (Mailchimp → Forms → Other forms → Embedded → Edit → Continue → Copy Code). Only the form address, the name field and the Language group are used. In Mailchimp, make one RSS-to-email per language feed, sent to that Language group.
 
 ## Importing from BetterDocs
 

@@ -30,6 +30,7 @@ class NHM_Admin_Settings {
 			'payments'     => array( __( 'Payments', 'neurohr-members' ), 'money-alt' ),
 			'protection'   => array( __( 'Protection & Look', 'neurohr-members' ), 'lock' ),
 			'area'         => array( __( 'Member Area', 'neurohr-members' ), 'layout' ),
+			'dashboard'    => array( __( 'Dashboard', 'neurohr-members' ), 'dashboard' ),
 			'changelog'    => array( __( 'Changelog', 'neurohr-members' ), 'list-view' ),
 		);
 	}
@@ -155,19 +156,25 @@ class NHM_Admin_Settings {
 			'shell_promo_text'  => 'text',
 			'shell_promo_url'   => 'url',
 			'shell_footer_text' => 'text',
-			'app_on'            => 'bool',
-			'app_home'          => 'bool',
 			'greet_morning'     => 'text',
 			'greet_afternoon'   => 'text',
 			'greet_evening'     => 'text',
 			'greet_late'        => 'text',
 			'greet_lines'       => 'textarea',
-			'pwa_on'            => 'bool',
-			'pwa_name'          => 'text',
-			'pwa_short'         => 'text',
-			'pwa_icon'          => 'url',
-			'pwa_color'         => 'color',
-			'pwa_bg'            => 'color',
+		);
+		$map['dashboard'] = array(
+			'dash_question'     => 'text',
+			'dash_popular'      => 'textarea',
+			'dash_days'         => 'int',
+			'dash_max'          => 'int',
+			'dash_news_dates'   => 'bool',
+			'dash_news_before'  => 'int',
+			'dash_expert_level' => 'int',
+			'dash_contact_url'  => 'url',
+			'dash_services_url' => 'url',
+			'dash_consult_url'  => 'url',
+			'dash_support_url'  => 'url',
+			'dash_upgrade'      => 'texts',
 		);
 		if ( 'emails' === $tab ) {
 			foreach ( array_keys( NHM_Emails::registry() ) as $key ) {
@@ -233,6 +240,14 @@ class NHM_Admin_Settings {
 				case 'color':
 					$color          = sanitize_hex_color( (string) $raw );
 					$values[ $key ] = $color ? $color : '#f47b20';
+					break;
+				case 'texts':
+					$values[ $key ] = array();
+					foreach ( (array) $raw as $k => $v ) {
+						if ( '' !== trim( (string) $v ) ) {
+							$values[ $key ][ (int) $k ] = sanitize_text_field( (string) $v );
+						}
+					}
 					break;
 				case 'types':
 					$values[ $key ] = array_values( array_filter( array_map( 'sanitize_key', (array) $raw ), 'post_type_exists' ) );
@@ -324,7 +339,7 @@ class NHM_Admin_Settings {
 			echo '<input type="hidden" name="action" value="nhm_save_settings"><input type="hidden" name="tab" value="' . esc_attr( $tab ) . '">';
 			wp_nonce_field( 'nhm_save_settings' );
 			call_user_func( array( __CLASS__, 'tab_' . $tab ) );
-			submit_button();
+			NHM_Admin::savebar();
 			echo '</form>';
 		}
 		echo '</div>';
@@ -587,41 +602,85 @@ class NHM_Admin_Settings {
 		}
 		echo '</section>';
 
+		// 0.7.5: emails in groups that open and close; placeholders inside the editor.
 		$groups = array(
-			'member' => array( __( 'Member Notices', 'neurohr-members' ), 'admin-users' ),
-			'admin'  => array( __( 'Admin Notices', 'neurohr-members' ), 'shield' ),
+			'account' => array( __( 'Account & Login', 'neurohr-members' ), 'admin-users', array( 'welcome', 'verify', 'verify_second', 'reset', 'password_changed', 'email_changed', 'account' ) ),
+			'billing' => array( __( 'Invoices & Payments', 'neurohr-members' ), 'media-spreadsheet', array( 'application', 'invoice', 'payment', 'invoice_due_soon', 'invoice_expired', 'proof_received', 'proof_rejected' ) ),
+			'plan'    => array( __( 'Plan Ending & Renewal', 'neurohr-members' ), 'update', array( 'reminder', 'expired', 'renew_reminder', 'renewed', 'renew_failed', 'renew_final', 'card_expiring' ) ),
+			'company' => array( __( 'Company', 'neurohr-members' ), 'building', array( 'invite', 'joined' ) ),
+			'refund'  => array( __( 'Refunds', 'neurohr-members' ), 'undo', array( 'refund_received', 'refund_approved', 'refund_done', 'refund_rejected' ) ),
+			'admin'   => array( __( 'Emails to You (Admin)', 'neurohr-members' ), 'shield', array() ),
+			'other'   => array( __( 'Other', 'neurohr-members' ), 'email', array() ),
 		);
-		foreach ( $groups as $group => $g ) {
-			echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-' . esc_attr( $g[1] ) . '"></span>' . esc_html( $g[0] ) . '</h2><div class="nhm-emaillist">';
-			foreach ( NHM_Emails::registry() as $key => $e ) {
-				if ( $e['group'] !== $group ) {
-					continue;
+		$by = array();
+		foreach ( NHM_Emails::registry() as $key => $e ) {
+			$g = 'admin' === $e['group'] ? 'admin' : 'other';
+			foreach ( $groups as $gk => $gv ) {
+				if ( in_array( $key, $gv[2], true ) ) {
+					$g = $gk;
+					break;
 				}
+			}
+			$by[ $g ][ $key ] = $e;
+		}
+		echo '<section class="nhm-admin-card nhm-admin-card--flush nhm-emailgroups">';
+		echo '<div class="nhm-emailgroups__head"><h2><span class="dashicons dashicons-email-alt"></span>' . esc_html__( 'Emails', 'neurohr-members' ) . '</h2>';
+		echo '<span><button type="button" class="button-link" data-nhm-groups="open">' . esc_html__( 'Open all', 'neurohr-members' ) . '</button> · <button type="button" class="button-link" data-nhm-groups="close">' . esc_html__( 'Close all', 'neurohr-members' ) . '</button></span></div>';
+		foreach ( $groups as $gk => $g ) {
+			if ( empty( $by[ $gk ] ) ) {
+				continue;
+			}
+			$off = 0;
+			$edited = 0;
+			foreach ( $by[ $gk ] as $key => $e ) {
+				$tpl     = NHM_Emails::template( $key );
+				$off    += $tpl['on'] ? 0 : 1;
+				$edited += $tpl['customised'] ? 1 : 0;
+			}
+			/* translators: %d: number of emails */
+			$sum = sprintf( _n( '%d email', '%d emails', count( $by[ $gk ] ), 'neurohr-members' ), count( $by[ $gk ] ) );
+			if ( $off ) {
+				/* translators: %d: emails switched off */
+				$sum .= ' · ' . sprintf( __( '%d off', 'neurohr-members' ), $off );
+			}
+			if ( $edited ) {
+				/* translators: %d: emails with own text */
+				$sum .= ' · ' . sprintf( __( '%d edited', 'neurohr-members' ), $edited );
+			}
+			echo '<details class="nhm-emailgroup" id="nhm-emails-' . esc_attr( $gk ) . '"><summary><span class="dashicons dashicons-' . esc_attr( $g[1] ) . '"></span><strong>' . esc_html( $g[0] ) . '</strong><span class="nhm-emailgroup__sum">' . esc_html( $sum ) . '</span></summary><div class="nhm-emaillist">';
+			foreach ( $by[ $gk ] as $key => $e ) {
 				$tpl   = NHM_Emails::template( $key );
 				$test  = wp_nonce_url( admin_url( 'admin-post.php?action=nhm_test_email&key=' . $key ), 'nhm_test_email' );
 				$reset = wp_nonce_url( admin_url( 'admin-post.php?action=nhm_reset_email&key=' . $key ), 'nhm_reset_email' );
 				echo '<div class="nhm-email" id="nhm-email-' . esc_attr( $key ) . '"><div class="nhm-email__row">';
-				echo '<label class="nhm-email__on"><input type="hidden" name="' . esc_attr( self::name( 'email_' . $key . '_on' ) ) . '" value="0"><input type="checkbox" name="' . esc_attr( self::name( 'email_' . $key . '_on' ) ) . '" value="1"' . checked( $tpl['on'], true, false ) . '> ' . esc_html__( 'Send', 'neurohr-members' ) . ' <strong>' . esc_html( $e['title'] ) . '</strong></label>';
-				echo '<span class="dashicons dashicons-info-outline nhm-email__info" title="' . esc_attr( $e['info'] ) . '"></span>';
+				echo '<label class="nhm-email__on"><input type="hidden" name="' . esc_attr( self::name( 'email_' . $key . '_on' ) ) . '" value="0"><input type="checkbox" name="' . esc_attr( self::name( 'email_' . $key . '_on' ) ) . '" value="1"' . checked( $tpl['on'], true, false ) . '> <strong>' . esc_html( $e['title'] ) . '</strong><span class="nhm-email__when">' . esc_html( $e['info'] ) . '</span></label>';
 				if ( $tpl['customised'] ) {
 					echo '<span class="nhm-pill">' . esc_html__( 'edited', 'neurohr-members' ) . '</span>';
 				}
 				echo '<span class="nhm-email__buttons"><button type="button" class="button" data-nhm-toggle="nhm-email-edit-' . esc_attr( $key ) . '">' . esc_html__( 'Edit', 'neurohr-members' ) . '</button> ';
 				echo '<a class="button" href="' . esc_url( $test ) . '">' . esc_html__( 'Send Test', 'neurohr-members' ) . '</a> ';
-				echo '<a class="button" href="' . esc_url( $reset ) . '" data-nhm-confirm="' . esc_attr__( 'Put the default subject and text back?', 'neurohr-members' ) . '">' . esc_html__( 'Reset to Default', 'neurohr-members' ) . '</a></span></div>';
+				echo '<a class="button-link nhm-email__reset" href="' . esc_url( $reset ) . '" data-nhm-confirm="' . esc_attr__( 'Put the default subject and text back?', 'neurohr-members' ) . '">' . esc_html__( 'Reset', 'neurohr-members' ) . '</a></span></div>';
 				echo '<div class="nhm-email__edit" id="nhm-email-edit-' . esc_attr( $key ) . '" hidden>';
-				echo '<p class="description">' . esc_html( $e['info'] ) . '</p>';
 				echo '<p class="nhm-field"><label>' . esc_html__( 'Subject', 'neurohr-members' ) . '</label><input type="text" name="' . esc_attr( self::name( 'email_' . $key . '_subj' ) ) . '" value="' . esc_attr( $tpl['subj'] ) . '"></p>';
 				echo '<p class="nhm-field"><label>' . esc_html__( 'Text', 'neurohr-members' ) . '</label><textarea rows="10" name="' . esc_attr( self::name( 'email_' . $key . '_body' ) ) . '">' . esc_textarea( $tpl['body'] ) . '</textarea></p>';
+				echo '<div class="nhm-email__ph" data-nhm-ph></div>';
 				echo '</div></div>';
 			}
-			echo '</div></section>';
+			echo '</div></details>';
 		}
-		echo '<section class="nhm-admin-card"><h2>' . esc_html__( 'Placeholders', 'neurohr-members' ) . '</h2><table class="nhm-admin-table"><tbody>';
+		echo '<p class="description nhm-emailgroups__foot">' . esc_html__( 'Save before sending a test. Tests use example values. Invoice emails attach a sample invoice PDF.', 'neurohr-members' ) . '</p></section>';
+
+		// Placeholders: copied into an email's editor when it opens (click one to add it to the text).
+		echo '<template id="nhm-ph-tpl"><p class="nhm-email__phtitle">' . esc_html__( 'Placeholders — click to add at the cursor:', 'neurohr-members' ) . '</p><div class="nhm-email__chips">';
+		foreach ( NHM_Emails::placeholders() as $ph => $desc ) {
+			echo '<button type="button" class="nhm-chip" data-nhm-ph-code="' . esc_attr( $ph ) . '" title="' . esc_attr( $desc ) . '">' . esc_html( $ph ) . '</button>';
+		}
+		echo '</div></template>';
+		echo '<details class="nhm-admin-card nhm-phall"><summary><strong>' . esc_html__( 'What each placeholder means', 'neurohr-members' ) . '</strong></summary><table class="nhm-admin-table"><tbody>';
 		foreach ( NHM_Emails::placeholders() as $ph => $desc ) {
 			echo '<tr><td><code>' . esc_html( $ph ) . '</code></td><td>' . esc_html( $desc ) . '</td></tr>';
 		}
-		echo '</tbody></table><p class="description">' . esc_html__( 'Save before sending a test. Tests use example values. Invoice emails attach a sample invoice PDF.', 'neurohr-members' ) . '</p></section>';
+		echo '</tbody></table></details>';
 	}
 
 	private static function tab_business() {
@@ -713,6 +772,62 @@ class NHM_Admin_Settings {
 		echo '</div></section>';
 	}
 
+	private static function tab_dashboard() {
+		$dash = NHM_Shell::page_with( 'nhm_dashboard' );
+		$cal  = NHM_Shell::page_with( 'nhm_hr_dates' );
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-dashboard"></span>' . esc_html__( 'Member Dashboard', 'neurohr-members' ) . '</h2>';
+		echo '<p class="nhm-admin-card__intro">' . wp_kses_post( __( 'Put <code>[nhm_dashboard]</code> on the Dashboard page (alone, in a Shortcode block or Elementor Shortcode widget). It shows the greeting, a big search, Key HR Dates, the member\'s plan, expert help, Latest for You, Continue Reading and HR Tools, on computers and phones. Put <code>[nhm_hr_dates]</code> on another page for the full calendar ("See the Full Calendar").', 'neurohr-members' ) ) . '</p>';
+		echo '<p>' . ( $dash ? '<a href="' . esc_url( $dash ) . '">' . esc_html__( 'Dashboard page', 'neurohr-members' ) . '</a> ✓' : esc_html__( 'No page has [nhm_dashboard] yet.', 'neurohr-members' ) ) . ' · ' . ( $cal ? '<a href="' . esc_url( $cal ) . '">' . esc_html__( 'Calendar page', 'neurohr-members' ) . '</a> ✓' : esc_html__( 'No page has [nhm_hr_dates] yet.', 'neurohr-members' ) ) . ' · <a href="' . esc_url( admin_url( 'admin.php?page=nhm-dates' ) ) . '">' . esc_html__( 'Key HR Dates', 'neurohr-members' ) . '</a></p>';
+		echo '</section>';
+
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-search"></span>' . esc_html__( 'Search', 'neurohr-members' ) . '</h2><div class="nhm-fields">';
+		self::text( 'dash_question', __( 'Question Above the Search Box', 'neurohr-members' ) );
+		echo '<p class="nhm-field"><label for="nhm-s-dash_popular">' . esc_html__( 'Popular Searches', 'neurohr-members' ) . '</label><textarea id="nhm-s-dash_popular" name="' . esc_attr( self::name( 'dash_popular' ) ) . '" rows="5">' . esc_textarea( (string) NHM_Settings::get( 'dash_popular' ) ) . '</textarea><span class="description">' . esc_html__( 'One per line. Each becomes a link that searches for it.', 'neurohr-members' ) . '</span></p>';
+		echo '</div></section>';
+
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-calendar-alt"></span>' . esc_html__( 'Key HR Dates', 'neurohr-members' ) . '</h2><div class="nhm-fields">';
+		self::text( 'dash_days', __( 'Show Dates in the Next … Days', 'neurohr-members' ), __( 'Each date also has its own "Start showing … days before".', 'neurohr-members' ), 'number' );
+		self::text( 'dash_max', __( 'Rows on the Dashboard', 'neurohr-members' ), '', 'number' );
+		echo '</div>';
+		self::toggle( 'dash_news_dates', __( 'Add HR News with an effective date', 'neurohr-members' ), __( 'News posts with an Effective date (post editor → News details, Knowledge Hub 0.17) show as Law in Force, or Event for news marked Event, linked to the news. No need to enter them again here.', 'neurohr-members' ) );
+		echo '<div class="nhm-fields">';
+		self::text( 'dash_news_before', __( 'Show News Dates … Days Before', 'neurohr-members' ), '', 'number' );
+		echo '</div></section>';
+
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-id-alt"></span>' . esc_html__( 'Your Plan Card', 'neurohr-members' ) . '</h2>';
+		echo '<p class="nhm-admin-card__intro">' . esc_html__( 'The line above the Upgrade button, per level: what the next plan adds. {next} is the next plan\'s name. Empty = the suggested text (shown in grey). Company members and the top level see no Upgrade button.', 'neurohr-members' ) . '</p><div class="nhm-fields">';
+		$texts = (array) NHM_Settings::get( 'dash_upgrade' );
+		foreach ( NHM_Levels::all() as $level ) {
+			if ( ! NHM_Levels::next_up( $level['id'] ) ) {
+				continue;
+			}
+			$id = (int) $level['id'];
+			echo '<p class="nhm-field"><label for="nhm-s-up-' . (int) $id . '">' . esc_html( $level['name'] ) . '</label><input type="text" id="nhm-s-up-' . (int) $id . '" name="' . esc_attr( self::name( 'dash_upgrade' ) ) . '[' . (int) $id . ']" value="' . esc_attr( isset( $texts[ $id ] ) ? (string) $texts[ $id ] : '' ) . '" placeholder="' . esc_attr( NHM_Dashboard::default_note( $id ) ) . '"></p>';
+		}
+		echo '</div></section>';
+
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-sos"></span>' . esc_html__( 'Expert Help', 'neurohr-members' ) . '</h2><div class="nhm-fields">';
+		echo '<p class="nhm-field"><label for="nhm-s-dash_expert_level">' . esc_html__( 'Expert HR Support From', 'neurohr-members' ) . '</label><select id="nhm-s-dash_expert_level" name="' . esc_attr( self::name( 'dash_expert_level' ) ) . '"><option value="0">' . esc_html__( 'Corporate (default)', 'neurohr-members' ) . '</option>';
+		foreach ( NHM_Levels::all() as $level ) {
+			echo '<option value="' . (int) $level['id'] . '"' . selected( (int) NHM_Settings::get( 'dash_expert_level' ), (int) $level['id'], false ) . '>' . esc_html( $level['name'] ) . '</option>';
+		}
+		echo '</select><span class="description">' . esc_html__( 'This level and above see "Expert HR Support" (Book a Consultation, Support Center); others see "Need Help With an HR Issue?" (Speak to a Consultant, HR Services).', 'neurohr-members' ) . '</span></p>';
+		self::text( 'dash_contact_url', __( '"Speak to a Consultant" Link', 'neurohr-members' ), __( 'e.g. a WhatsApp link or /contact/. Empty = button hidden.', 'neurohr-members' ) );
+		self::text( 'dash_services_url', __( '"HR Services" Link', 'neurohr-members' ) );
+		self::text( 'dash_consult_url', __( '"Book a Consultation" Link', 'neurohr-members' ) );
+		self::text( 'dash_support_url', __( '"Support Center" Link', 'neurohr-members' ) );
+		echo '</div></section>';
+
+		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-admin-tools"></span>' . esc_html__( 'HR Tools', 'neurohr-members' ) . '</h2>';
+		$names = array();
+		foreach ( NHM_Dashboard::tool_items() as $t ) {
+			$names[] = $t[0];
+		}
+		echo '<p>' . wp_kses_post( sprintf( /* translators: %s: link */ __( 'Set the tools in <a href="%s">Appearance → Menus</a>, location "Dashboard: HR Tools": each item\'s icon and its Description (the small line; turn on "Description" in Screen Options) are used.', 'neurohr-members' ), esc_url( admin_url( 'nav-menus.php' ) ) ) ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Shown now:', 'neurohr-members' ) . ' <strong>' . esc_html( $names ? implode( ' · ', $names ) : __( 'nothing', 'neurohr-members' ) ) . '</strong></p>';
+		echo '</section>';
+	}
+
 	private static function tab_area() {
 		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-layout"></span>' . esc_html__( 'Member Area Layout', 'neurohr-members' ) . '</h2>';
 		echo '<p class="nhm-admin-card__intro">' . esc_html__( 'Logged-in people see every page inside the member layout: a sidebar on the left, a top bar with search and their name, your page in the middle. Visitors who are not logged in keep seeing your Blocksy site. Pages built with "Elementor Canvas", and pages where you tick "Don\'t use the member layout" in the editor, keep their own look.', 'neurohr-members' ) . '</p>';
@@ -759,28 +874,14 @@ class NHM_Admin_Settings {
 		self::text( 'greet_evening', __( 'Evening (18:00 to 20:59)', 'neurohr-members' ) );
 		self::text( 'greet_late', __( 'Late (21:00 to 4:59)', 'neurohr-members' ) );
 		$lines = (string) NHM_Settings::get( 'greet_lines' );
-		echo '<p class="nhm-field nhm-field--wide"><label for="nhm-s-greet_lines">' . esc_html__( 'Lines (one per line)', 'neurohr-members' ) . '</label><textarea id="nhm-s-greet_lines" name="' . esc_attr( self::name( 'greet_lines' ) ) . '" rows="10">' . esc_textarea( '' !== trim( $lines ) ? $lines : implode( "\n", NHM_App::default_lines() ) ) . '</textarea><span class="description">' . esc_html__( 'Empty all lines to go back to the 20 built-in ones.', 'neurohr-members' ) . '</span></p>';
+		echo '<p class="nhm-field nhm-field--wide"><label for="nhm-s-greet_lines">' . esc_html__( 'Lines (one per line)', 'neurohr-members' ) . '</label><textarea id="nhm-s-greet_lines" name="' . esc_attr( self::name( 'greet_lines' ) ) . '" rows="10">' . esc_textarea( '' !== trim( $lines ) ? $lines : implode( "\n", NHM_Greeting::default_lines() ) ) . '</textarea><span class="description">' . esc_html__( 'Empty all lines to go back to the 20 built-in ones.', 'neurohr-members' ) . '</span></p>';
 		echo '</div></section>';
 
 		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-smartphone"></span>' . esc_html__( 'Phone App', 'neurohr-members' ) . '</h2>';
-		echo '<p class="nhm-admin-card__intro">' . esc_html__( 'On phones the member area looks like an app: a bottom bar (Home · Hub · Search · Templates · More), a full-screen search, and a More sheet. Computers keep the sidebar.', 'neurohr-members' ) . '</p>';
-		self::toggle( 'app_on', __( 'Use the app layout on phones', 'neurohr-members' ) );
-		self::toggle( 'app_home', __( 'App home on the Dashboard page', 'neurohr-members' ), __( 'Phones see the greeting, the plan card with days left and "Latest for You" at the top of the page set in Pages → "Logged-in members who open the home page go to". Your Elementor content stays below it on computers.', 'neurohr-members' ) );
-		echo '<p class="description">' . wp_kses_post( sprintf( /* translators: %s: link */ __( 'The shortcuts in the More sheet: <a href="%s">Appearance → Menus</a>, location "Phone: More shortcuts" (6 look best, each with an icon). Without a menu: HR News, Case Insights, Videos, Saved, FAQ and Payroll.', 'neurohr-members' ), esc_url( admin_url( 'nav-menus.php' ) ) ) ) . '</p>';
-		echo '</section>';
-
-		echo '<section class="nhm-admin-card"><h2><span class="dashicons dashicons-download"></span>' . esc_html__( 'Install as an App (PWA)', 'neurohr-members' ) . '</h2>';
-		echo '<p class="nhm-admin-card__intro">' . esc_html__( 'Members can add NeuroHR to their home screen and open it like an app (Android: an "Install" button in the More sheet; iPhone: Share → Add to Home Screen). Members-only pages are never stored on the phone; only the look (CSS, fonts, pictures) is kept so it opens fast, plus a friendly page when there is no internet.', 'neurohr-members' ) . '</p>';
-		self::toggle( 'pwa_on', __( 'Let members install the app', 'neurohr-members' ) );
-		echo '<div class="nhm-fields">';
-		self::text( 'pwa_name', __( 'App Name', 'neurohr-members' ), '', 'text', 'NeuroHR' );
-		self::text( 'pwa_short', __( 'Name Under the Icon', 'neurohr-members' ), __( 'Short, about 12 letters.', 'neurohr-members' ), 'text', 'NeuroHR' );
-		echo '<p class="nhm-field"><label for="nhm-s-pwa_icon">' . esc_html__( 'App Icon', 'neurohr-members' ) . '</label><span class="nhm-color-row"><input type="text" id="nhm-s-pwa_icon" name="' . esc_attr( self::name( 'pwa_icon' ) ) . '" value="' . esc_attr( NHM_Settings::get( 'pwa_icon' ) ) . '" placeholder="https://…/icon-512.png"> <button type="button" class="button" data-nhm-media="nhm-s-pwa_icon">' . esc_html__( 'Choose', 'neurohr-members' ) . '</button></span><span class="description">' . esc_html__( 'Square PNG, 512 × 512 px or bigger. Empty = the Site Icon (Appearance → Customize → Site Identity).', 'neurohr-members' ) . '</span></p>';
-		self::text( 'pwa_color', __( 'Top Bar Colour', 'neurohr-members' ), '', 'text', '#f47b20' );
-		self::text( 'pwa_bg', __( 'Opening Screen Colour', 'neurohr-members' ), '', 'text', '#f7f3ee' );
-		echo '</div>';
-		if ( NHM_Settings::get( 'pwa_on' ) && ! NHM_PWA::icon_url( 512 ) ) {
-			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Add an app icon (or a Site Icon) so phones can install the app.', 'neurohr-members' ) . '</p></div>';
+		if ( defined( 'NHA_VERSION' ) ) {
+			echo '<p class="nhm-admin-card__intro">' . wp_kses_post( sprintf( /* translators: %s: link */ __( 'The phone layout, the app home and "install as an app" are set in <a href="%s">Members → Phone App</a> (NeuroHR App plugin).', 'neurohr-members' ), esc_url( admin_url( 'admin.php?page=nhm-app' ) ) ) ) . '</p>';
+		} else {
+			echo '<p class="nhm-admin-card__intro">' . esc_html__( 'Since Members 0.6 the phone app (bottom bar, app home, install as an app) is its own plugin: install and activate NeuroHR App. Your earlier settings are taken over.', 'neurohr-members' ) . '</p>';
 		}
 		echo '</section>';
 	}

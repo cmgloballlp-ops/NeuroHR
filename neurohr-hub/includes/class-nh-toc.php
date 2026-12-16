@@ -63,10 +63,21 @@ class NH_Toc {
 		return $result['headings'];
 	}
 
+	/**
+	 * "X min read" (0.17.5): English 200 words a minute, Chinese 400 characters a minute;
+	 * mixed text counts both. Tables count too. At least 1.
+	 */
 	public static function reading_minutes( $post ) {
-		$post  = get_post( $post );
-		$words = str_word_count( wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) ) );
-		return max( 1, (int) ceil( $words / 200 ) );
+		$post = get_post( $post );
+		return $post ? self::minutes_for( (string) $post->post_content ) : 1;
+	}
+
+	public static function minutes_for( $html ) {
+		$text = html_entity_decode( wp_strip_all_tags( strip_shortcodes( $html ) ), ENT_QUOTES, 'UTF-8' );
+		$cjk  = preg_match_all( '/[\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{F900}-\x{FAFF}]/u', $text );
+		$rest = preg_replace( '/[\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{F900}-\x{FAFF}\x{3000}-\x{303F}\x{FF00}-\x{FFEF}]/u', ' ', $text );
+		$words = preg_match_all( '/[\p{L}\p{N}]+(?:[\'’.,\-][\p{L}\p{N}]+)*/u', (string) $rest );
+		return max( 1, (int) ceil( $words / 200 + $cjk / 400 ) );
 	}
 
 	/**
@@ -91,29 +102,61 @@ class NH_Toc {
 		return ob_get_clean();
 	}
 
-	/** Highlights the section being read (desktop sidebar). */
+	/**
+	 * Desktop sidebar: highlights the section being read, opens only its sub-headings,
+	 * greys out sections already read and shows how much has been read.
+	 */
 	public static function print_script() {
 		?>
 		<script>
 		( function () {
-			var links = document.querySelectorAll( '.nh-toc--side .nh-toc__item a' );
-			if ( ! links.length || ! ( 'IntersectionObserver' in window ) ) { return; }
-			var map = {};
-			links.forEach( function ( a ) { map[ a.getAttribute( 'data-target' ) ] = a; } );
-			var current;
-			var io = new IntersectionObserver( function ( entries ) {
-				entries.forEach( function ( e ) {
-					if ( e.isIntersecting && map[ e.target.id ] ) {
-						if ( current ) { current.classList.remove( 'is-active' ); }
-						current = map[ e.target.id ];
-						current.classList.add( 'is-active' );
-					}
-				} );
-			}, { rootMargin: '0px 0px -70% 0px' } );
-			Object.keys( map ).forEach( function ( id ) {
-				var el = document.getElementById( id );
-				if ( el ) { io.observe( el ); }
+			var navs = [].slice.call( document.querySelectorAll( '.nh-toc--side, .nh-toc--inline' ) );
+			var body = document.querySelector( '.nh-article__content' );
+			var top = 140, ticking = false;
+			var sets = navs.map( function ( nav ) {
+				var rows = [].slice.call( nav.querySelectorAll( '.nh-toc__item' ) ).map( function ( li ) {
+					var a = li.querySelector( 'a' );
+					return { li: li, a: a, h3: li.classList.contains( 'nh-toc__item--h3' ), el: document.getElementById( a.getAttribute( 'data-target' ) ) };
+				} ).filter( function ( r ) { return r.el; } );
+				nav.classList.add( 'is-smart' );
+				// Phones: tapping a heading jumps there and folds the list.
+				if ( 'DETAILS' === nav.tagName ) {
+					nav.addEventListener( 'click', function ( e ) { if ( e.target.closest( '.nh-toc__item a' ) ) { nav.open = false; } } );
+				}
+				return { nav: nav, rows: rows, last: -2, pct: nav.querySelector( '[data-nh-pct]' ), bar: nav.querySelector( '[data-nh-bar]' ) };
 			} );
+			function paint( s, cur ) {
+				if ( cur === s.last ) { return; }
+				s.last = cur;
+				var group = -1; // The main heading (h2) of the section being read.
+				for ( var i = Math.max( cur, 0 ); i >= 0 && s.rows[ i ]; i-- ) { if ( ! s.rows[ i ].h3 ) { group = i; break; } }
+				var inGroup = false;
+				s.rows.forEach( function ( r, i ) {
+					if ( ! r.h3 ) { inGroup = i === group; }
+					r.a.classList.toggle( 'is-active', i === cur || ( cur < 0 && i === 0 ) );
+					r.li.classList.toggle( 'is-done', i < cur && i !== group );
+					r.li.classList.toggle( 'is-open', r.h3 && inGroup );
+				} );
+			}
+			function update() {
+				ticking = false;
+				var p = 0;
+				if ( body ) {
+					var b = body.getBoundingClientRect();
+					p = Math.round( Math.max( 0, Math.min( 1, ( top - b.top ) / Math.max( 1, b.height - window.innerHeight + top ) ) ) * 100 );
+				}
+				sets.forEach( function ( s ) {
+					var cur = -1;
+					s.rows.forEach( function ( r, i ) { if ( r.el.getBoundingClientRect().top < top ) { cur = i; } } );
+					if ( s.pct ) { s.pct.textContent = p + '% read'; }
+					if ( s.bar ) { s.bar.style.width = p + '%'; }
+					paint( s, cur );
+				} );
+			}
+			function onScroll() { if ( ! ticking ) { ticking = true; requestAnimationFrame( update ); } }
+			window.addEventListener( 'scroll', onScroll, { passive: true } );
+			window.addEventListener( 'resize', onScroll );
+			update();
 		} )();
 		</script>
 		<?php

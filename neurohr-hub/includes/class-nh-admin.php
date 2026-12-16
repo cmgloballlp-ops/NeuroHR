@@ -251,6 +251,17 @@ class NH_Admin {
 		<?php
 	}
 
+	/** 0.17.3: Save button in a bar that stays at the bottom of the screen; "Unsaved changes" when something changed. */
+	public static function savebar( $label = '' ) {
+		static $script = false;
+		echo '<div class="nh-savebar" data-savebar><span class="nh-savebar__note" data-dirty hidden>' . esc_html__( 'You have unsaved changes', 'neurohr-hub' ) . '</span>';
+		echo '<button type="submit" class="button button-primary">' . esc_html( $label ? $label : __( 'Save Changes', 'neurohr-hub' ) ) . '</button></div>';
+		if ( ! $script ) {
+			$script = true;
+			echo '<script>' . "\n( function () {\n	document.querySelectorAll( '[data-savebar]' ).forEach( function ( bar ) {\n		var form = bar.closest( 'form' ), note = bar.querySelector( '[data-dirty]' ), dirty = false;\n		if ( ! form ) { return; }\n		function mark() { if ( dirty ) { return; } dirty = true; bar.classList.add( 'is-dirty' ); if ( note ) { note.hidden = false; } }\n		form.addEventListener( 'input', mark );\n		form.addEventListener( 'change', mark );\n		form.addEventListener( 'submit', function () { dirty = false; } );\n		window.addEventListener( 'beforeunload', function ( e ) { if ( dirty ) { e.preventDefault(); e.returnValue = ''; } } );\n	} );\n} )();\n" . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed script.
+		}
+	}
+
 	/** Opens a settings card. */
 	private static function card( $title, $intro = '' ) {
 		echo '<section class="nh-admin-card"><h2>' . esc_html( $title ) . '</h2>';
@@ -284,7 +295,7 @@ class NH_Admin {
 					<?php esc_html_e( 'Guests are sent to the login page and back afterwards. Hub pages stay out of search engines, sitemaps, site search and the REST API.', 'neurohr-hub' ); ?></span></label>
 			</section>
 
-			<?php self::card( __( 'Languages', 'neurohr-hub' ), __( 'Content languages (the hub interface stays English). Link translations in the editor: each content is then listed once, in the reader\'s language; content without that translation shows in the language it has.', 'neurohr-hub' ) ); ?>
+			<?php self::card( __( 'Languages', 'neurohr-hub' ), __( 'Languages of your articles (menus and buttons stay English). Link the versions of one article in the editor (box "Language & translations"): lists then show it once, in the reader\'s language; an article without that version shows in the language it has. Readers can also pick All · EN · 中文 on news and section pages to see one language only.', 'neurohr-hub' ) ); ?>
 				<input type="hidden" name="<?php echo esc_attr( NH_Display::OPTION ); ?>[lang_present]" value="1">
 				<?php $nh_on = explode( ',', (string) $d['lang_enabled'] ); ?>
 				<?php foreach ( NH_Lang::all() as $code => $info ) : ?>
@@ -292,7 +303,7 @@ class NH_Admin {
 						<span><strong><?php echo esc_html( $info['name'] ); ?></strong><?php echo 'ms' === $code ? ' — ' . esc_html__( 'reserved: switch on when you start Malay content', 'neurohr-hub' ) : ''; ?></span></label>
 				<?php endforeach; ?>
 				<div class="nh-fields">
-					<?php foreach ( array( 'lang_default_view' => __( 'Readers see first', 'neurohr-hub' ), 'lang_default_new' => __( 'Language of new resources', 'neurohr-hub' ) ) as $key => $label ) : ?>
+					<?php foreach ( array( 'lang_default_view' => __( 'Visitors who are not logged in see first', 'neurohr-hub' ), 'lang_default_new' => __( 'Language of new resources', 'neurohr-hub' ), 'lang_news' => __( 'News: visitors see first, and language of new posts', 'neurohr-hub' ) ) as $key => $label ) : ?>
 						<div class="nh-field"><label><?php echo esc_html( $label ); ?></label>
 							<select name="<?php echo esc_attr( NH_Display::OPTION . '[' . $key . ']' ); ?>">
 								<?php foreach ( NH_Lang::enabled() as $code => $info ) : ?>
@@ -300,7 +311,7 @@ class NH_Admin {
 								<?php endforeach; ?>
 							</select>
 							<?php if ( 'lang_default_view' === $key ) : ?>
-								<p class="description"><?php esc_html_e( 'Members can choose their own language in My account; the Language switch on section pages also changes it.', 'neurohr-hub' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Members never use this: they see their own Content Language (My account, or More in the phone app), English until they choose. Visitors who are not logged in see this, unless they chose a language on this device.', 'neurohr-hub' ); ?></p>
 							<?php endif; ?></div>
 					<?php endforeach; ?>
 				</div>
@@ -336,7 +347,7 @@ class NH_Admin {
 				<code class="nh-code-block"><?php echo esc_html( NH_Login::feed_url() ); ?></code>
 			</section>
 
-			<?php submit_button(); ?>
+			<?php self::savebar(); ?>
 		</form>
 		<?php
 	}
@@ -392,7 +403,7 @@ class NH_Admin {
 					</tbody>
 				</table>
 			</section>
-			<?php submit_button(); ?>
+			<?php self::savebar(); ?>
 		</form>
 		<?php
 	}
@@ -432,7 +443,7 @@ class NH_Admin {
 					</tbody>
 				</table>
 			</section>
-			<?php submit_button(); ?>
+			<?php self::savebar(); ?>
 		</form>
 		<?php
 	}
@@ -454,8 +465,34 @@ class NH_Admin {
 				<label class="nh-toggle"><input type="checkbox" name="<?php echo esc_attr( NH_Display::OPTION ); ?>[style_posts]" value="1" <?php checked( ! empty( $d['style_posts'] ) ); ?>>
 					<span><strong><?php esc_html_e( 'Use the hub design for WordPress posts', 'neurohr-hub' ); ?></strong><br>
 					<?php esc_html_e( 'Single posts, the posts page and post categories/tags. Posts are not part of the membership levels.', 'neurohr-hub' ); ?></span></label>
-				<?php self::text_row( __( 'Name in breadcrumbs', 'neurohr-hub' ), 'news_label', $d['news_label'] ); ?>
-				<p class="description"><?php esc_html_e( 'Set Settings → Reading → Posts page so the breadcrumb links to your news list.', 'neurohr-hub' ); ?></p>
+				<?php self::text_row( __( 'Name of the news section', 'neurohr-hub' ), 'news_label', $d['news_label'] ); ?>
+				<div class="nh-field"><label for="nh-news-intro"><?php esc_html_e( 'Line under the title (news home)', 'neurohr-hub' ); ?></label>
+					<textarea id="nh-news-intro" rows="2" name="<?php echo esc_attr( NH_Display::OPTION ); ?>[news_intro]"><?php echo esc_textarea( $d['news_intro'] ); ?></textarea></div>
+				<p class="description"><?php echo wp_kses_post( sprintf( /* translators: %s: link */ __( 'News stays public. To tidy the categories once: <a href="%s">News Categories</a>.', 'neurohr-hub' ), esc_url( admin_url( 'edit.php?post_type=' . NH_Post_Types::CPT . '&page=nh-news-tidy' ) ) ) ); ?></p>
+				<p class="description"><?php esc_html_e( 'Set Settings → Reading → Posts page so the breadcrumb links to your news list. News details (status, effective date, what employers need to do, official documents) are in the post editor.', 'neurohr-hub' ); ?></p>
+			</section>
+
+			<?php self::card( __( 'Email updates (Mailchimp)', 'neurohr-hub' ), __( 'A "Get updates by email" box on the news pages. In Mailchimp: Forms → Other forms → Embedded → Edit → Continue → Copy Code, and paste the code here. Only the form address and its fields are used; the box takes the hub design.', 'neurohr-hub' ) ); ?>
+				<?php $nh_mc = NH_News::mailchimp(); ?>
+				<?php if ( $nh_mc ) : ?>
+					<p><strong><?php esc_html_e( 'Connected:', 'neurohr-hub' ); ?></strong> <code><?php echo esc_html( wp_parse_url( $nh_mc['action'], PHP_URL_HOST ) ); ?></code>
+						<?php
+						if ( $nh_mc['options'] ) {
+							/* translators: %s: choices */
+							echo ' — ' . esc_html( sprintf( __( 'Language choice: %s', 'neurohr-hub' ), implode( ' / ', $nh_mc['options'] ) ) );
+						}
+						?></p>
+					<label class="nh-toggle"><input type="checkbox" name="<?php echo esc_attr( NH_Display::OPTION ); ?>[mc_remove]" value="1"> <span><?php esc_html_e( 'Remove the email box', 'neurohr-hub' ); ?></span></label>
+				<?php endif; ?>
+				<div class="nh-field"><label for="nh-mc-code"><?php echo esc_html( $nh_mc ? __( 'Paste a new embed code to replace it', 'neurohr-hub' ) : __( 'Mailchimp embed code', 'neurohr-hub' ) ); ?></label>
+					<textarea id="nh-mc-code" rows="4" name="<?php echo esc_attr( NH_Display::OPTION ); ?>[mc_code]" placeholder="&lt;div id=&quot;mc_embed_shell&quot;&gt;…"></textarea></div>
+				<?php self::text_row( __( 'Box title', 'neurohr-hub' ), 'news_sub_title', $d['news_sub_title'] ); ?>
+				<div class="nh-field"><label for="nh-news-sub-text"><?php esc_html_e( 'Box text', 'neurohr-hub' ); ?></label>
+					<textarea id="nh-news-sub-text" rows="2" name="<?php echo esc_attr( NH_Display::OPTION ); ?>[news_sub_text]"><?php echo esc_textarea( $d['news_sub_text'] ); ?></textarea></div>
+				<p class="description"><?php esc_html_e( 'For news by email in each language, use these feeds in Mailchimp (RSS to email):', 'neurohr-hub' ); ?>
+					<?php foreach ( NH_Lang::enabled() as $nh_code => $nh_info ) : ?>
+						<br><?php echo esc_html( $nh_info['name'] ); ?>: <?php $nh_tag = get_term_by( 'slug', 'lang-' . $nh_code, 'post_tag' ); ?><code><?php echo esc_html( $nh_tag ? get_term_feed_link( $nh_tag->term_id, 'post_tag' ) : home_url( '/tag/lang-' . $nh_code . '/feed/' ) ); ?></code>
+					<?php endforeach; ?></p>
 			</section>
 
 			<?php self::card( __( 'Print & PDF', 'neurohr-hub' ), __( 'Members who may read a resource get a "Print / PDF" button. The printout has only the article, with this notice at the end (and at the foot of every page in Chrome and Edge).', 'neurohr-hub' ) ); ?>
@@ -463,7 +500,7 @@ class NH_Admin {
 					<textarea id="nh-print-notice" rows="3" name="<?php echo esc_attr( NH_Display::OPTION ); ?>[print_notice]"><?php echo esc_textarea( $d['print_notice'] ); ?></textarea>
 					<p class="description"><?php esc_html_e( 'You can use: {year} {site} {name} {email} {date} {url} — {name} and {email} are the member who prints.', 'neurohr-hub' ); ?></p></div>
 			</section>
-			<?php submit_button(); ?>
+			<?php self::savebar(); ?>
 		</form>
 		<?php
 	}

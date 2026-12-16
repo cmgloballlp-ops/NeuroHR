@@ -125,6 +125,10 @@ class NH_Rewrite {
 			add_rewrite_rule( "^{$base}/page/([0-9]+)/?$", "index.php?{$pt}&{$sv}={$key}&paged=\$matches[1]", 'top' );
 			add_rewrite_rule( "^{$base}/?$", "index.php?{$pt}&{$sv}={$key}", 'top' );
 
+			if ( 'knowledge' === $key && class_exists( 'NH_App' ) ) {
+				// 0.18.1: Saved list, before the "/{base}/{resource}/" rule below (else "saved" was taken for a resource → 404 once the address was renamed).
+				add_rewrite_rule( '^' . $base . '/saved/?$', 'index.php?' . NH_App::QVAR . '=1', 'top' );
+			}
 			if ( 'knowledge' === $key ) {
 				// Search across all sections (member dashboard). Before the topic/resource rules of /knowledge/.
 				add_rewrite_rule( '^' . $base . '/search/page/([0-9]+)/?$', "index.php?{$pt}&{$sv}=all&paged=\$matches[1]", 'top' );

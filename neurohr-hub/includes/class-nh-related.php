@@ -448,9 +448,10 @@ class NH_Related {
 		$term    = isset( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : '';
 		$type    = isset( $_GET['type'] ) ? sanitize_key( wp_unslash( $_GET['type'] ) ) : '';
 		$exclude = isset( $_GET['exclude'] ) ? absint( $_GET['exclude'] ) : 0;
+		$is_news = isset( $_GET['pt'] ) && 'post' === sanitize_key( wp_unslash( $_GET['pt'] ) ); // Linking translations of news posts.
 
 		$args = array(
-			'post_type'      => NH_Post_Types::CPT,
+			'post_type'      => $is_news ? 'post' : NH_Post_Types::CPT,
 			'post_status'    => array( 'publish', 'draft', 'future' ),
 			'posts_per_page' => 15,
 			'post__not_in'   => $exclude ? array( $exclude ) : array(),
@@ -466,11 +467,18 @@ class NH_Related {
 		}
 		$out = array();
 		foreach ( get_posts( $args ) as $p ) {
-			$t     = nh_hub_get_type( $p );
+			if ( $is_news ) {
+				$cats = get_the_category( $p->ID );
+				$name = $cats ? $cats[0]->name : __( 'News', 'neurohr-hub' );
+			} else {
+				$t    = nh_hub_get_type( $p );
+				$name = $t ? $t->name : '—';
+			}
 			$out[] = array(
 				'id'    => $p->ID,
 				'title' => html_entity_decode( get_the_title( $p ), ENT_QUOTES ),
-				'type'  => $t ? $t->name : '—',
+				'type'  => $name,
+				'lang'  => NH_Lang::short( NH_Lang::of_post( $p ) ),
 			);
 		}
 		wp_send_json_success( $out );

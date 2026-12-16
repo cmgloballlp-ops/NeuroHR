@@ -37,6 +37,7 @@ class NHM_Admin {
 		add_submenu_page( 'nhm-dashboard', __( 'Invoices', 'neurohr-members' ), __( 'Invoices', 'neurohr-members' ) . $bubble, NHM_CAP, 'nhm-invoices', array( 'NHM_Admin_Invoices', 'page' ) );
 		add_submenu_page( 'nhm-dashboard', __( 'Payments', 'neurohr-members' ), __( 'Payments', 'neurohr-members' ) . $check, NHM_CAP, 'nhm-payments', array( 'NHM_Admin_Payments', 'page' ) );
 		add_submenu_page( 'nhm-dashboard', __( 'Levels', 'neurohr-members' ), __( 'Levels', 'neurohr-members' ), NHM_CAP, 'nhm-levels', array( 'NHM_Admin_Levels', 'page' ) );
+		add_submenu_page( 'nhm-dashboard', __( 'Key HR Dates', 'neurohr-members' ), __( 'Key HR Dates', 'neurohr-members' ), NHM_CAP, 'nhm-dates', array( 'NHM_Admin_Dates', 'page' ) );
 		add_submenu_page( 'nhm-dashboard', __( 'History', 'neurohr-members' ), __( 'History', 'neurohr-members' ), NHM_CAP, 'nhm-history', array( __CLASS__, 'history_page' ) );
 		add_submenu_page( 'nhm-dashboard', __( 'Import', 'neurohr-members' ), __( 'Import', 'neurohr-members' ), NHM_CAP, 'nhm-tools', array( 'NHM_Admin_Tools', 'page' ) );
 		add_submenu_page( 'nhm-dashboard', __( 'Settings', 'neurohr-members' ), __( 'Settings', 'neurohr-members' ), NHM_CAP, 'nhm-settings', array( 'NHM_Admin_Settings', 'page' ) );
@@ -212,5 +213,16 @@ class NHM_Admin {
 			echo '<a class="button" href="' . esc_url( add_query_arg( 'paged', $paged + 1 ) ) . '">' . esc_html__( 'Older', 'neurohr-members' ) . ' &rarr;</a>';
 		}
 		echo '</p></div></div>';
+	}
+
+	/** 0.7.5: Save button in a bar that stays at the bottom of the screen; "Unsaved changes" when something changed. */
+	public static function savebar( $label = '' ) {
+		static $script = false;
+		echo '<div class="nhm-savebar" data-savebar><span class="nhm-savebar__note" data-dirty hidden>' . esc_html__( 'You have unsaved changes', 'neurohr-members' ) . '</span>';
+		echo '<button type="submit" class="button button-primary">' . esc_html( $label ? $label : __( 'Save Changes', 'neurohr-members' ) ) . '</button></div>';
+		if ( ! $script ) {
+			$script = true;
+			echo '<script>' . "\n( function () {\n	document.querySelectorAll( '[data-savebar]' ).forEach( function ( bar ) {\n		var form = bar.closest( 'form' ), note = bar.querySelector( '[data-dirty]' ), dirty = false;\n		if ( ! form ) { return; }\n		function mark() { if ( dirty ) { return; } dirty = true; bar.classList.add( 'is-dirty' ); if ( note ) { note.hidden = false; } }\n		form.addEventListener( 'input', mark );\n		form.addEventListener( 'change', mark );\n		form.addEventListener( 'submit', function () { dirty = false; } );\n		window.addEventListener( 'beforeunload', function ( e ) { if ( dirty ) { e.preventDefault(); e.returnValue = ''; } } );\n	} );\n} )();\n" . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed script.
+		}
 	}
 }

@@ -179,7 +179,7 @@ class NH_Admin_Sections {
 				</section>
 			</div>
 
-			<?php submit_button( __( 'Save sections', 'neurohr-hub' ) ); ?>
+			<?php NH_Admin::savebar( __( 'Save Sections', 'neurohr-hub' ) ); ?>
 		</form>
 		<style>
 			.nh-sec-card h2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.nh-sec-url{font-size:13px;font-weight:400;text-decoration:none}

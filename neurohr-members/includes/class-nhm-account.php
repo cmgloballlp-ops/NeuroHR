@@ -105,8 +105,20 @@ class NHM_Account {
 		NHM_Forms::done( add_query_arg( 'tab', 'profile', $target ), 'email2_ok' );
 	}
 
+	/** Content languages members can choose: those switched on in the Knowledge Hub (else all). */
 	public static function languages() {
-		return array( 'en' => 'English', 'ms' => 'Bahasa Melayu', 'zh' => '中文' );
+		$all = array( 'en' => 'English', 'zh' => '中文', 'ms' => 'Bahasa Melayu' );
+		if ( class_exists( 'NH_Lang' ) && method_exists( 'NH_Lang', 'enabled' ) ) {
+			$on = array_intersect_key( $all, NH_Lang::enabled() );
+			return $on ? $on : array( 'en' => 'English' );
+		}
+		return $all;
+	}
+
+	/** The member's content language code (English when never saved). */
+	public static function lang_of( $uid ) {
+		$lang = strtolower( substr( (string) get_user_meta( $uid, 'nhm_lang', true ), 0, 2 ) );
+		return isset( self::languages()[ $lang ] ) ? $lang : 'en';
 	}
 
 	public static function timezones() {
@@ -118,7 +130,10 @@ class NHM_Account {
 			return;
 		}
 		$posted = NHM_Forms::posted();
-		$lang   = isset( $posted['nhm_lang'] ) ? sanitize_key( (string) $posted['nhm_lang'] ) : 'en';
+		// The form sends the name ("中文"); a code ("zh") is accepted too. (0.7.4: 中文 used to be saved as English.)
+		$raw    = isset( $posted['nhm_lang'] ) ? trim( (string) $posted['nhm_lang'] ) : '';
+		$lang   = array_search( $raw, self::languages(), true );
+		$lang   = false !== $lang ? $lang : sanitize_key( $raw );
 		$tz     = isset( $posted['nhm_tz'] ) ? sanitize_text_field( (string) $posted['nhm_tz'] ) : 'Asia/Kuala_Lumpur';
 		update_user_meta( get_current_user_id(), 'nhm_lang', isset( self::languages()[ $lang ] ) ? $lang : 'en' );
 		update_user_meta( get_current_user_id(), 'nhm_tz', in_array( $tz, self::timezones(), true ) ? $tz : 'Asia/Kuala_Lumpur' );
@@ -580,10 +595,10 @@ class NHM_Account {
 		}
 		$html .= NHM_Forms::render_messages( 'account' );
 
-		// Phones (app layout): My account opens as a list; each item opens its section with a back link.
+		// Phones (NeuroHR App): My account opens as a list; each item opens its section with a back link.
 		$base = remove_query_arg( array( 'nhm_msg', 'nhm_invite', 'tab' ), NHM_Forms::current_url() );
 		$wrap = 'nhm-account';
-		if ( class_exists( 'NHM_App' ) && NHM_App::on() && count( $tabs ) > 1 ) {
+		if ( apply_filters( 'nhm_app_active', false ) && count( $tabs ) > 1 ) { // Phone app layout (NeuroHR App plugin).
 			// phpcs:ignore WordPress.Security.NonceVerification
 			if ( ! isset( $_GET['tab'] ) && $tab === key( $tabs ) && ! $token ) {
 				$html .= self::app_menu( $tabs, $m, $base );
@@ -902,14 +917,14 @@ class NHM_Account {
 
 	private static function prefs_card() {
 		$uid  = get_current_user_id();
-		$lang = (string) get_user_meta( $uid, 'nhm_lang', true );
+		$lang = self::lang_of( $uid );
 		$tz   = (string) get_user_meta( $uid, 'nhm_tz', true );
 		$h    = '<section class="nhm-card nhm-prefs" id="nhm-prefs">';
 		$h   .= '<h3 class="nhm-card__title">' . esc_html__( 'Preferences', 'neurohr-members' ) . '</h3>';
-		$h   .= '<p class="nhm-card__intro">' . esc_html__( 'Saved for later: the site will use these when more languages are available.', 'neurohr-members' ) . '</p>';
+		$h   .= '<p class="nhm-card__intro">' . esc_html__( 'Articles that come in several languages open in your content language first. Menus and buttons stay in English.', 'neurohr-members' ) . '</p>';
 		$h   .= NHM_Forms::render_messages( 'prefs' );
 		$h   .= NHM_Forms::open( 'prefs' ) . '<div class="nhm-grid">';
-		$h   .= NHM_Forms::field( array( 'name' => 'nhm_lang', 'label' => __( 'Language', 'neurohr-members' ), 'type' => 'select', 'options' => array_values( self::languages() ), 'value' => isset( self::languages()[ $lang ] ) ? self::languages()[ $lang ] : 'English', 'required' => true ) );
+		$h   .= NHM_Forms::field( array( 'name' => 'nhm_lang', 'label' => __( 'Content Language', 'neurohr-members' ), 'type' => 'select', 'options' => array_values( self::languages() ), 'value' => self::languages()[ $lang ], 'required' => true ) );
 		$h   .= NHM_Forms::field( array( 'name' => 'nhm_tz', 'label' => __( 'Time Zone', 'neurohr-members' ), 'type' => 'select', 'options' => self::timezones(), 'value' => $tz ? $tz : 'Asia/Kuala_Lumpur', 'required' => true ) );
 		$h   .= '</div>' . NHM_Forms::button( __( 'Save Preferences', 'neurohr-members' ), 'nhm-btn' ) . '</form>';
 		return $h . '</section>';

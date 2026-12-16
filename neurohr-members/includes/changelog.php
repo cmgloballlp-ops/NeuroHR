@@ -8,6 +8,68 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
+	'0.7.5' => array(
+		'date'  => '14 Dec 2026',
+		'items' => array(
+			'Settings → Emails: the 38 emails are in groups that open and close (Account & Login, Invoices & Payments, Plan Ending & Renewal, Company, Refunds, Emails to You), each with how many are off or edited. When each email is sent is written under its name. In the editor, placeholders are buttons that go in at the cursor; the full list with meanings is at the bottom, closed.',
+			'Settings: the Save button stays at the bottom of the screen and says "You have unsaved changes"; leaving the page with unsaved changes asks first.',
+		),
+	),
+	'0.7.4' => array(
+		'date'  => '14 Dec 2026',
+		'items' => array(
+			'My account → Preferences: "Content Language" decides which version of an article opens first when it comes in several languages (with Knowledge Hub 0.17.2). The note "Saved for later…" is replaced by what it really does; menus and buttons stay in English.',
+			'Fixed: choosing 中文 there was saved as English. Members who never saved a language are treated as English, as the form shows. Only languages switched on in the Knowledge Hub are offered.',
+		),
+	),
+	'0.7.3' => array(
+		'date'  => '13 Dec 2026',
+		'items' => array(
+			'Dashboard, Latest for You: the link under the list follows the tab, e.g. "See All HR Templates →" opens HR Templates and "See All HR News →" the news page. On the All tab there is no link (it used to open HR Insights whatever the tab).',
+		),
+	),
+	'0.7.2' => array(
+		'date'  => '13 Dec 2026',
+		'items' => array(
+			'Key HR Dates admin redone in two tabs. Public Holidays: one year at a time by month, tick boxes (and select all per month) with Delete Selected, Delete All <year> Holidays, + Add One. Other Dates: deadlines, laws, events with tick boxes and Delete Selected, past ones folded away, and the dates that come from HR News (Edit News).',
+			'Upload Holiday List: an Excel file (.xlsx), a CSV, or a table pasted from Excel with the columns Date, Holiday, Region. Region can name several states separated by commas; Penang, Kuala Lumpur, Labuan, Putrajaya and "Malaysia (all states)" are understood. A check step shows every row and how its states were read; rows not understood are marked and can be fixed there. Saving replaces that year\'s holidays (default) or adds to them.',
+			'Adding or editing a date opens a panel on the right: What (title with a live preview of {last month}, type), When (Once / Monthly / Yearly / From – To, only the fields needed, days before shown with a default per type), Who (All States / Peninsular / Sabah / Sarawak / Choose…, All Members or a level and above, link with your pages to pick, note).',
+			'Members without a state in their Profile now see every state holiday, with its states named (long lists shortened to three + "N more").',
+		),
+	),
+	'0.7.1' => array(
+		'date'  => '13 Dec 2026',
+		'items' => array(
+			'Key HR Dates calendar ([nhm_hr_dates]) is a month calendar: weeks start on Sunday, ‹ › and Today, type filters, coloured labels in the days on computers and dots on phones, public holidays tinted, today marked; a day narrows the list under the calendar, which shows every date of the month.',
+			'HR News with an Effective date (Knowledge Hub 0.17, News details) are added to Key HR Dates by themselves: Law in Force, or Event for news marked Event, linked to the news (Settings → Dashboard: on/off and how many days before).',
+			'Profile photos and initials have the iPhone-icon shape (squircle) everywhere: Dashboard, top bar, account menu, My Account, NeuroHR App\'s More sheet and app home.',
+			'Dashboard: the line under the greeting is darker and a little bigger, also on phones; lines in quotation marks ("…" or “…”) show in italics (also [nhm_greeting part="line"]). Phones: Your Plan comes before Key HR Dates and Continue Reading before Latest for You; "Popular:" no longer squeezes.',
+		),
+	),
+	'0.7.0' => array(
+		'date'  => '13 Dec 2026',
+		'items' => array(
+			'New member Dashboard: [nhm_dashboard] on the Dashboard page. Greeting, big search with Popular searches, Key HR Dates, Your Plan (days left, what the next plan adds, Upgrade), expert help by level, Latest for You with tabs by section, Continue Reading and HR Tools; one page for computers and phones. On this page the top bar\'s search is hidden. Settings → Dashboard.',
+			'Key HR Dates (Members → Key HR Dates): deadlines, public holidays, laws in force, events or own types; one date, every month, every year or a date range; start showing N days before; link; states (by the member\'s Location) and levels. Add Many (Paste a List). Full calendar: [nhm_hr_dates].',
+			'Recently viewed articles and how far they were read, for Continue Reading.',
+			'New menu location "Dashboard: HR Tools".',
+			'Greeting texts are Title Case by default ("Good Afternoon, {name}!").',
+		),
+	),
+	'0.6.1' => array(
+		'date'  => '13 Dec 2026',
+		'items' => array(
+			'Appearance → Menus: the icon drop-down is now called "Icon (sidebar and phone app)" and shows a preview of the icon. New icons: Tools, Lock, Gift, Company, Shield, Heart, Arrow. (The Customizer does not show this field; use Appearance → Menus.)',
+			'My Account → Profile on phones: the photo is a compact row at the top of the card (small photo, Upload Photo beside it) instead of a large panel under Save Changes. Computers keep two columns.',
+		),
+	),
+	'0.6.0' => array(
+		'date'  => '27 Nov 2026',
+		'items' => array(
+			'The phone app (bottom bar, search screen, More sheet, app home, install as an app) moved to its own plugin, NeuroHR App. Install it with this version; your settings are taken over.',
+			'The greeting [nhm_greeting] stays here (Settings → Member Area → Greeting).',
+		),
+	),
 	'0.5.0' => array(
 		'date'  => '17 Nov 2026',
 		'items' => array(

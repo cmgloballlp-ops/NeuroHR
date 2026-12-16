@@ -218,3 +218,31 @@
 .nhm-admin-subhead { margin: 26px 0 10px; font-size: 15px; }
 .nhm-admin.nhm-admin--full { max-width: none; }
 .nhm-admin--full .nhm-admin-card, .nhm-admin--full .nhm-table-card { max-width: none; }
+
+/* Save bar: stays at the bottom of the screen; says when something changed. */
+.nhm-savebar { position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin: 18px 0 0; padding: 12px 18px; background: rgba(255,255,255,.96); border: 1px solid #e4e6eb; border-radius: 10px 10px 0 0; box-shadow: 0 -4px 14px rgba(0,0,0,.06); backdrop-filter: blur(4px); }
+.nhm-savebar__note { margin-right: auto; color: #8a4b08; font-weight: 600; }
+.nhm-savebar__note::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #ef7f34; vertical-align: 1px; }
+.nhm-savebar .button-primary { min-height: 34px; padding: 0 22px; font-size: 14px; }
+.nhm-savebar.is-dirty { border-color: #f3c49c; }
+
+/* 0.7.5: Emails in groups that open and close. */
+.nhm-emailgroups__head { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px; border-bottom: 1px solid #eceef2; }
+.nhm-emailgroups__head h2 { margin: 0; }
+.nhm-emailgroup { border-bottom: 1px solid #eceef2; }
+.nhm-emailgroup > summary { display: flex; align-items: center; gap: 10px; padding: 14px 22px; cursor: pointer; list-style: none; font-size: 14px; }
+.nhm-emailgroup > summary::-webkit-details-marker { display: none; }
+.nhm-emailgroup > summary::after { content: "\f347"; font-family: dashicons; margin-left: auto; color: #8c8f94; transition: transform .2s; }
+.nhm-emailgroup[open] > summary::after { transform: rotate(180deg); }
+.nhm-emailgroup > summary:hover { background: #fafbfc; }
+.nhm-emailgroup__sum { color: #646970; font-size: 13px; }
+.nhm-emailgroup .nhm-emaillist { padding: 0 22px 10px 52px; }
+.nhm-email__when { display: block; margin: 2px 0 0 24px; color: #646970; font-size: 12.5px; font-weight: 400; }
+.nhm-email__reset { margin-left: 6px; color: #646970; }
+.nhm-emailgroups__foot { padding: 10px 22px 16px; margin: 0; }
+.nhm-email__phtitle { margin: 4px 0 6px; color: #646970; font-size: 12.5px; }
+.nhm-email__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.nhm-chip { padding: 2px 8px; border: 1px solid #dcdcde; border-radius: 999px; background: #f6f7f7; font: 12px/1.6 Menlo, Consolas, monospace; color: #1d2327; cursor: pointer; }
+.nhm-chip:hover { border-color: #ef7f34; background: #fff4ea; }
+.nhm-phall > summary { cursor: pointer; }
+.nhm-phall[open] > summary { margin-bottom: 10px; }
