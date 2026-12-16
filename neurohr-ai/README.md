@@ -1,10 +1,10 @@
 # NeuroHR AI 0.1.0
 
-WordPress plugin for Ask AI in NeuroHR Knowledge Hub. Requires PHP 7.4+, WordPress 6.0+, NeuroHR Knowledge Hub and NeuroHR Members. The Hub search hook in this change is required to display the button beside Search. The shortcode `[neurohr_ask_ai]` is also available.
+WordPress plugin for Ask AI in NeuroHR Knowledge Hub. Requires PHP 7.4+, WordPress 6.0+, NeuroHR Knowledge Hub and NeuroHR Members. The Hub search hook displays the button beside Search. Existing Hub versions with the standard search box also support the button through a JavaScript fallback. The shortcode `[neurohr_ask_ai]` is also available.
 
 ## Installation
 
-1. Install the updated Hub and Members versions from the accompanying change. Activate NeuroHR AI.
+1. Ensure NeuroHR Knowledge Hub and NeuroHR Members are active. Upload and activate NeuroHR AI. The accompanying Hub hook is optional for the standard search box.
 2. Open **NeuroHR AI** in WordPress admin. Enter the Voyage and Anthropic API keys and confirm the model IDs. Alternatively define `NEUROHR_VOYAGE_API_KEY` and `NEUROHR_ANTHROPIC_API_KEY` in wp-config.php. Constants take precedence over saved keys.
 3. Select the content types and optionally resource types or news categories. No selected terms means all terms in that group. The default includes Hub resources and WordPress posts. Confirm that the selected posts are intended for indexing.
 4. Review Ask access for each membership level. The defaults enable Pro with 20 questions per day and Corporate and Consulting with 30. Other levels default to disabled. A new level appears automatically.
