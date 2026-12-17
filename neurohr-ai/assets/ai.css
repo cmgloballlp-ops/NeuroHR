@@ -1,0 +1,10 @@
+#nhai-panel{width:min(650px,calc(100% - 32px));max-height:85vh;overflow:auto;border:1px solid #e5e7eb;border-radius:16px;padding:24px;color:#202938;background:#fff;box-shadow:0 16px 50px #0003}
+#nhai-panel::backdrop{background:#17203366}
+#nhai-panel .nhai-head{display:flex;justify-content:space-between;align-items:center;font-size:1.3rem}
+#nhai-panel .nhai-notice{font-size:.85rem;color:#526071}
+#nhai-panel textarea{display:block;width:100%;min-height:100px;margin:8px 0 12px;border:1px solid #cbd5e1;border-radius:8px;padding:10px;box-sizing:border-box}
+#nhai-panel button,.nhai-open{cursor:pointer}
+#nhai-panel button[type=submit],.nhai-open{background:#ee7118;color:white;border:0;border-radius:8px;padding:9px 16px}
+#nhai-panel .nhai-close{background:transparent;border:0;font-size:1.5rem}
+#nhai-panel .nhai-answer{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:18px}
+.nh-searchbox .nhai-open{white-space:nowrap}
